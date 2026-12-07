@@ -1,0 +1,38 @@
+# --- Planning / private material (not part of the public repo) ---
+*.docx
+*.xlsx
+*.pdf
+ui-template/
+.claude/
+.vscode/
+
+# --- Environment / secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.sqlite3
+staticfiles/
+
+# --- Node / Vite ---
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# --- OS / editor ---
+.DS_Store
+*.swp
+.idea/
