@@ -1,0 +1,33 @@
+# One command runs the whole app locally:  docker compose up --build
+#   Frontend → http://localhost:5173
+#   API      → http://localhost:8000/api/health
+services:
+  backend:
+    build: ./stormline-backend
+    env_file: .env
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build: ./stormline-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./stormline-frontend/src:/app/src # edit code → browser hot-reloads
+    depends_on:
+      backend:
+        condition: service_healthy
