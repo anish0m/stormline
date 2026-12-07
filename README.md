@@ -16,7 +16,7 @@ Given an origin, a destination, a departure time and a load weight, Stormline:
 
 | Layer    | Stack |
 |----------|-------|
-| Frontend | React 18, TypeScript, Vite, MapLibre GL, deck.gl |
+| Frontend | React 19, TypeScript, Vite, MapLibre GL, deck.gl |
 | Backend  | Python 3.12, Django 5, Django REST Framework |
 | Cache    | Django cache framework (database backend) |
 | Tooling  | Docker Compose, pytest, ruff, black, mypy, ESLint, Prettier, Vitest |
@@ -33,16 +33,40 @@ stormline/
 ## Prerequisites
 
 - Docker + Docker Compose v2
-- For running without Docker: Python 3.12 and Node.js 20+
+- For running without Docker: Python 3.12 and Node.js 22.12+
 
 ## Getting started
 
 ```bash
-cp .env.example .env      # fill in the API keys
+cp .env.example .env      # then set DJANGO_SECRET_KEY (generation command is in the file)
 docker compose up --build
 ```
 
 - Frontend: http://localhost:5173
-- Backend API: http://localhost:8000/api/
+- Backend health check: http://localhost:8000/api/health
 
-Detailed local (non-Docker) setup is documented in each app's folder.
+## Running without Docker
+
+```bash
+# Backend (terminal 1)
+cd stormline-backend
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate && python manage.py createcachetable
+python manage.py runserver
+
+# Frontend (terminal 2)
+cd stormline-frontend
+npm ci
+npm run dev
+```
+
+## Quality checks
+
+```bash
+# Backend (inside stormline-backend, venv active)
+pytest --cov && ruff check . && black --check . && mypy .
+
+# Frontend (inside stormline-frontend)
+npm run typecheck && npm run lint && npm run format:check && npm test && npm run build
+```
