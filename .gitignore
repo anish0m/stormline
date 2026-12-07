@@ -27,7 +27,11 @@ staticfiles/
 # --- Node / Vite ---
 node_modules/
 dist/
+dist-ssr/
+*.local
 coverage/
+logs/
+*.log
 *.tsbuildinfo
 playwright-report/
 test-results/
