@@ -100,3 +100,24 @@ class TripRequestSerializer(serializers.Serializer[TripRequest]):
             load_lb=data["load_lb"],
             interval_mi=data["interval_mi"],
         )
+
+
+MIN_QUERY = 3
+MAX_QUERY = 120  # SR-SEC-2
+MSG_QUERY = "Type at least 3 characters"
+MSG_QUERY_LONG = "Search text must be at most 120 characters"
+
+
+class GeocodeQuerySerializer(serializers.Serializer[Any]):
+    """GET /api/geocode?q= (IR-API-3): 3..120 characters after trimming."""
+
+    q = serializers.CharField(
+        min_length=MIN_QUERY,
+        max_length=MAX_QUERY,
+        error_messages={
+            "required": MSG_QUERY,
+            "blank": MSG_QUERY,
+            "min_length": MSG_QUERY,
+            "max_length": MSG_QUERY_LONG,
+        },
+    )

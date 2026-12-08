@@ -1,4 +1,5 @@
 import logging
+from dataclasses import asdict
 
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -6,8 +7,8 @@ from rest_framework.views import APIView
 
 from api.exceptions import from_provider
 from api.planner import plan_trip
-from api.serializers import TripRequestSerializer
-from providers import routing, weather
+from api.serializers import GeocodeQuerySerializer, TripRequestSerializer
+from providers import geocoding, routing, weather
 from providers.http import ProviderError
 
 logger = logging.getLogger(__name__)
@@ -37,3 +38,21 @@ class TripPlanView(APIView):
             logger.warning("plan failed: %s (status=%s code=%s)", exc, exc.status, exc.code)
             raise from_provider(exc) from exc
         return Response(body)
+
+
+class GeocodeView(APIView):
+    """GET /api/geocode?q= — up to 5 contiguous-US {label, lat, lon} suggestions (IR-API-3)."""
+
+    throttle_scope = "geocode"
+
+    def get(self, request: Request) -> Response:
+        serializer = GeocodeQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        query: str = serializer.validated_data["q"]
+        try:
+            with geocoding.make_client() as client:
+                suggestions = geocoding.search(client, query)
+        except ProviderError as exc:
+            logger.warning("geocode failed: %s (status=%s)", exc, exc.status)
+            raise from_provider(exc) from exc
+        return Response({"results": [asdict(s) for s in suggestions]})
