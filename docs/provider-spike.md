@@ -21,6 +21,16 @@ The spike tested both external providers before any adapter code was written. It
 - HERE isn't needed.
 - The adapter timeout is about 30 s, with one retry.
 
+**Synthetic alternatives verified on a 500+ mi trip** (Chicago→Denver; waypoint offset 15% of the straight-line length, perpendicular to it at the midpoint; `radiuses: -1` so ORS snaps the waypoint to the nearest road):
+
+| Route | Waypoint | Distance | Duration |
+|---|---|---|---|
+| direct | none | 1004.1 mi | 19.12 h |
+| via left | Kansas (38.20, −95.99) | 1199.9 mi | 24.15 h |
+| via right | South Dakota (43.41, −96.63) | 1239.7 mi | 24.14 h |
+
+All three return HTTP 200 and follow clearly different corridors. A 15% offset adds about 20–23% distance; the `synthetic-alternatives` story tunes it to about 8–10% so the alternatives stay realistic.
+
 ## Weather: Open-Meteo
 
 | Check | Result |
@@ -35,3 +45,17 @@ The spike tested both external providers before any adapter code was written. It
 - One Open-Meteo request per plan, with checkpoints from all routes deduplicated at 0.1°.
 - The heatmap is capped at 300 cells, which is also one request.
 - Responses are cached for 30 minutes (Django `DatabaseCache`). The free tier counts each location as a call, so caching keeps us well under its limits.
+
+## Recorded fixtures
+
+`python scripts/provider_spike.py --record` (run from `stormline-backend/`) saves real responses to `stormline-backend/tests/fixtures/`, so adapter tests run offline and never spend API quota.
+
+| File | Contents | Used by |
+|---|---|---|
+| `ors_short_alternatives.json` | Chicago→Joliet, 3 real alternatives with segments/steps | routing adapter |
+| `ors_error_2004.json` | 400 body when alternatives are requested above 100 km | routing adapter (fallback trigger) |
+| `ors_long_direct.json` | Chicago→Denver direct, 1 segment / 21 steps | routing adapter, checkpoint sampler |
+| `ors_long_via_left.json` / `ors_long_via_right.json` | Synthetic alternatives, 2 segments each (split at the waypoint) | synthetic alternatives |
+| `open_meteo_5_points.json` | 5 corridor points × 49 hourly values, mph/inch | weather adapter |
+
+Note: truck steps on interstates are long (21 steps over 1004 mi), so the checkpoint sampler interpolates time **within** a step by distance, using the provider's step durations, never a constant speed.
