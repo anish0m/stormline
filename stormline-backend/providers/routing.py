@@ -18,6 +18,7 @@ from django.conf import settings
 
 from domain.alternatives import distinct_by_duration, offset_waypoints
 from domain.sampling import LonLat, Step, haversine_mi
+from providers.http import ProviderError, send_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,6 @@ DIRECTIONS_PATH = "/openrouteservice/v2/directions/driving-hgv/geojson"
 ALTERNATIVES_MAX_M = 100_000  # HeiGIT limit for the alternative_routes algorithm
 ALTERNATIVES = {"target_count": 3, "share_factor": 0.6, "weight_factor": 1.6}
 ERROR_ALTERNATIVES_TOO_LONG = 2004
-_RETRY_STATUS = {502, 503, 504}
 M_PER_MI = 1609.344
 TARGET_ROUTES = 3
 LABELS = "ABC"
@@ -46,13 +46,8 @@ class PlannedRoute:
     synthetic: bool  # made up via an offset waypoint (SR-RTE-3)
 
 
-class RoutingError(Exception):
+class RoutingError(ProviderError):
     """ORS failed or answered with something we cannot use."""
-
-    def __init__(self, message: str, *, status: int | None = None, code: int | None = None):
-        super().__init__(message)
-        self.status = status
-        self.code = code
 
 
 class AlternativesTooLongError(RoutingError):
@@ -119,7 +114,7 @@ def fetch_routes(
     via: Sequence[LonLat] = (),
     alternatives: bool = False,
 ) -> list[ProviderRoute]:
-    """POST one directions request (1 retry on network errors and 502/503/504)."""
+    """POST one directions request (retry policy: providers.http.send_with_retry)."""
     coordinates = [list(start), *(list(p) for p in via), list(end)]
     body: dict[str, Any] = {"coordinates": coordinates}
     if via:
@@ -127,25 +122,16 @@ def fetch_routes(
     if alternatives:
         body["alternative_routes"] = ALTERNATIVES
 
-    for attempt in (1, 2):
-        try:
-            response = client.post(DIRECTIONS_PATH, json=body)
-        except httpx.HTTPError as exc:
-            if attempt == 2:
-                raise RoutingError(f"ORS request failed: {exc!r}") from exc
-            logger.warning("ORS request failed (%r), retrying once", exc)
-            continue
-        if response.status_code in _RETRY_STATUS and attempt == 1:
-            logger.warning("ORS answered %s, retrying once", response.status_code)
-            continue
-        if response.status_code != 200:
-            _raise_for_error(response)
-        try:
-            payload = response.json()
-        except ValueError as exc:
-            raise RoutingError("ORS returned invalid JSON") from exc
-        return parse_routes(payload)
-    raise AssertionError("unreachable")  # pragma: no cover
+    response = send_with_retry(
+        client, "POST", DIRECTIONS_PATH, name="ORS", error=RoutingError, json=body
+    )
+    if response.status_code != 200:
+        _raise_for_error(response)
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise RoutingError("ORS returned invalid JSON") from exc
+    return parse_routes(payload)
 
 
 def _real_routes(client: httpx.Client, start: LonLat, end: LonLat) -> list[ProviderRoute]:
