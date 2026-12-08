@@ -7,7 +7,9 @@ Reads ORS_API_KEY / ORS_BASE_URL / OPEN_METEO_BASE_URL from the repo-root .env.
 
 from __future__ import annotations
 
+import json
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -145,6 +147,88 @@ def spike_open_meteo() -> None:
             time.sleep(1)
 
 
+FIXTURES_DIR = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+ORS_PATH = ORS_PATH_CANDIDATES[0]
+
+
+def synthetic_via(
+    start: list[float], end: list[float], side: int, frac: float = 0.15
+) -> list[float]:
+    """Waypoint offset from the straight-line midpoint, perpendicular (side=+1 left, -1 right)."""
+    mid_lon, mid_lat = (start[0] + end[0]) / 2, (start[1] + end[1]) / 2
+    d_lon, d_lat = end[0] - start[0], end[1] - start[1]
+    return [round(mid_lon - side * d_lat * frac, 4), round(mid_lat + side * d_lon * frac, 4)]
+
+
+def save(name: str, payload: Any) -> None:
+    FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
+    path = FIXTURES_DIR / name
+    path.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(
+        f"  saved {path.relative_to(FIXTURES_DIR.parents[1])} ({path.stat().st_size / 1024:.0f} KB)"
+    )
+
+
+def record_fixtures() -> None:
+    """Record real provider responses as offline test fixtures (tests/fixtures/*.json)."""
+    section("RECORD FIXTURES")
+    if not ORS_API_KEY:
+        print("  ORS_API_KEY is empty in .env - cannot record")
+        return
+    url = f"{ORS_BASE_URL}{ORS_PATH}"
+    headers = {"Authorization": ORS_API_KEY, "Accept": "application/geo+json"}
+    _, s_start, s_end = TRIPS[0]
+    _, l_start, l_end = TRIPS[2]
+    alternatives = {"target_count": 3, "weight_factor": 1.6, "share_factor": 0.6}
+    with httpx.Client(headers=headers, timeout=60.0) as client:
+        resp = client.post(
+            url, json={"coordinates": [s_start, s_end], "alternative_routes": alternatives}
+        )
+        save("ors_short_alternatives.json", resp.json())
+
+        resp = client.post(
+            url, json={"coordinates": [l_start, l_end], "alternative_routes": alternatives}
+        )
+        print(f"  long + alternatives -> HTTP {resp.status_code}")
+        save("ors_error_2004.json", resp.json())
+
+        routes = {
+            "direct": [l_start, l_end],
+            "via_left": [l_start, synthetic_via(l_start, l_end, +1), l_end],
+            "via_right": [l_start, synthetic_via(l_start, l_end, -1), l_end],
+        }
+        for name, coords in routes.items():
+            body = {"coordinates": coords, "radiuses": [-1] * len(coords)}
+            resp = client.post(url, json=body)
+            summary = (
+                resp.json()["features"][0]["properties"]["summary"]
+                if resp.status_code == 200
+                else {}
+            )
+            print(
+                f"  long {name} via {coords[1:-1]} -> HTTP {resp.status_code}, "
+                f"{summary.get('distance', 0) / METERS_PER_MILE:.1f} mi, "
+                f"{summary.get('duration', 0) / 3600:.2f} h"
+            )
+            save(f"ors_long_{name}.json", resp.json())
+
+    lats, lons = corridor_points(5)
+    params: dict[str, str | int] = {
+        "latitude": ",".join(map(str, lats)),
+        "longitude": ",".join(map(str, lons)),
+        "hourly": "wind_speed_10m,wind_gusts_10m,precipitation,rain,snowfall",
+        "wind_speed_unit": "mph",
+        "precipitation_unit": "inch",
+        "forecast_hours": 49,
+        "timezone": "GMT",
+    }
+    resp = httpx.get(f"{OPEN_METEO_BASE_URL}/forecast", params=params, timeout=30.0)
+    save("open_meteo_5_points.json", resp.json())
+
+
 if __name__ == "__main__":
-    spike_ors()
-    spike_open_meteo()
+    if "--record" in sys.argv:
+        record_fixtures()
+    else:
+        spike_ors()
+        spike_open_meteo()
