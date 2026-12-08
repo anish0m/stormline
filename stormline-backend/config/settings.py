@@ -189,3 +189,10 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
+
+# --- External providers (amendments A3/A4). The ORS key comes only from the environment. ---
+ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
+ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.heigit.org").rstrip("/")
+ORS_TIMEOUT_S = float(os.environ.get("ORS_TIMEOUT_S", "30"))
+_open_meteo_url = os.environ.get("OPEN_METEO_BASE_URL", "https://api.open-meteo.com/v1")
+OPEN_METEO_BASE_URL = _open_meteo_url.rstrip("/")
