@@ -174,10 +174,13 @@ REST_FRAMEWORK = {
         if DEBUG
         else ["rest_framework.renderers.JSONRenderer"]
     ),
-    # Per-IP rate limit for planning trips (SRS NFR-6: 20 plans/min/IP).
-    # Views opt in with throttle_scope = "plan".
+    # Per-IP rate limits: plans per SRS NFR-6 (20/min/IP); geocode autocomplete looser.
+    # Views opt in with throttle_scope.
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"plan": os.environ.get("PLAN_RATE_LIMIT", "20/min")},
+    "DEFAULT_THROTTLE_RATES": {
+        "plan": os.environ.get("PLAN_RATE_LIMIT", "20/min"),
+        "geocode": os.environ.get("GEOCODE_RATE_LIMIT", "60/min"),
+    },
     # Every error body is {code, message, detail?} (SRS 3.3.2).
     "EXCEPTION_HANDLER": "api.exceptions.exception_handler",
 }
