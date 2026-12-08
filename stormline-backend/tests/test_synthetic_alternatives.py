@@ -1,9 +1,12 @@
 """Synthetic alternatives geometry and duplicate detection (SRS SR-RTE-3..5)."""
 
 import json
+import logging
 import math
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
 
 from domain.alternatives import (
@@ -17,8 +20,10 @@ from domain.alternatives import (
     resample,
 )
 from domain.sampling import LonLat, cumulative_miles, haversine_mi
+from providers.routing import PlannedRoute, RoutingError, parse_routes, plan_routes
 
 FIXTURES = Path(__file__).parent / "fixtures"
+CHICAGO, JOLIET, DENVER = (-87.6298, 41.8781), (-88.0817, 41.525), (-104.9903, 39.7392)
 LAT = 40.0
 MI_PER_LON_DEG = haversine_mi((0.0, LAT), (1.0, LAT))  # about 53 mi at 40 N
 MI_PER_LAT_DEG = haversine_mi((0.0, LAT), (0.0, LAT + 1))
@@ -31,9 +36,12 @@ def line(miles: float, north_mi: float = 0.0, start_mi: float = 0.0) -> list[Lon
     return [(lon, lat) for lon in lons]
 
 
+def load(name: str) -> Any:
+    return json.loads((FIXTURES / f"{name}.json").read_text())
+
+
 def fixture_line(name: str) -> list[LonLat]:
-    payload = json.loads((FIXTURES / f"{name}.json").read_text())
-    return [tuple(p) for p in payload["features"][0]["geometry"]["coordinates"]]
+    return [tuple(p) for p in load(name)["features"][0]["geometry"]["coordinates"]]
 
 
 # --- point_at / resample ----------------------------------------------------------------
@@ -170,7 +178,7 @@ def test_distinct_keeps_input_order_on_equal_durations():
 
 
 def test_distinct_on_ors_short_alternatives_keeps_all_three():
-    payload = json.loads((FIXTURES / "ors_short_alternatives.json").read_text())
+    payload = load("ors_short_alternatives")
     lines = [[tuple(p) for p in f["geometry"]["coordinates"]] for f in payload["features"]]
     durations = [f["properties"]["summary"]["duration"] for f in payload["features"]]
     assert distinct_by_duration(lines, durations) == [0, 1, 2]
@@ -179,3 +187,134 @@ def test_distinct_on_ors_short_alternatives_keeps_all_three():
 def test_distinct_needs_one_duration_per_route():
     with pytest.raises(ValueError, match="one duration"):
         distinct_by_duration([line(10)], [])
+
+
+# --- plan_routes: SR-RTE-1..5 end to end on recorded ORS responses -----------------------
+
+Reply = tuple[int, Any]  # (HTTP status, JSON body), built fresh for every request
+ERROR_2004 = (400, load("ors_error_2004"))
+
+
+def ors(
+    *,
+    alternatives: Reply | None = None,
+    direct: Reply | None = None,
+    left: Reply | None = None,
+    right: Reply | None = None,
+) -> tuple[httpx.Client, list[dict[str, Any]]]:
+    """Fake ORS that answers by request kind (via calls run in parallel, so not by order)."""
+    bodies: list[dict[str, Any]] = []
+
+    def is_left(via: list[float]) -> bool:
+        main = parse_routes((direct or alternatives or (0, None))[1])[0]
+        return via == list(offset_waypoints(main.coords)[0])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        bodies.append(body)
+        if "alternative_routes" in body:
+            reply = alternatives
+        elif len(body["coordinates"]) == 2:
+            reply = direct
+        else:
+            reply = left if is_left(body["coordinates"][1]) else right
+        assert reply is not None, f"unexpected ORS call: {body}"
+        return httpx.Response(reply[0], json=reply[1])
+
+    client = httpx.Client(base_url="https://ors.test", transport=httpx.MockTransport(handler))
+    return client, bodies
+
+
+def ok(name: str) -> Reply:
+    return (200, load(name))
+
+
+def summary(planned: list[PlannedRoute]) -> list[tuple[str, bool, float]]:
+    return [(p.label, p.synthetic, p.route.duration_s) for p in planned]
+
+
+def test_short_trip_uses_three_real_alternatives():
+    client, bodies = ors(alternatives=ok("ors_short_alternatives"))
+    planned = plan_routes(client, CHICAGO, JOLIET)
+    assert summary(planned) == [("A", False, 3496.0), ("B", False, 3700.0), ("C", False, 3881.5)]
+    assert len(bodies) == 1
+
+
+def test_long_trip_skips_alternatives_and_adds_two_synthetic_routes():
+    client, bodies = ors(
+        direct=ok("ors_long_direct"),
+        left=ok("ors_long_via_left"),
+        right=ok("ors_long_via_right"),
+    )
+    planned = plan_routes(client, CHICAGO, DENVER)
+    assert summary(planned) == [
+        ("A", False, 68845.0),
+        ("B", True, 86917.9),  # via right
+        ("C", True, 86954.9),  # via left
+    ]
+    assert not any("alternative_routes" in body for body in bodies)
+    vias = sorted(tuple(body["coordinates"][1]) for body in bodies[1:])
+    assert vias == sorted(offset_waypoints(planned[0].route.coords))
+    assert all(body["radiuses"] == [-1, -1, -1] for body in bodies[1:])
+
+
+def test_error_2004_falls_back_to_the_direct_route():
+    client, bodies = ors(
+        alternatives=ERROR_2004,
+        direct=ok("ors_long_direct"),
+        left=ok("ors_long_via_left"),
+        right=ok("ors_long_via_right"),
+    )
+    assert [p.label for p in plan_routes(client, CHICAGO, JOLIET)] == ["A", "B", "C"]
+    assert len(bodies) == 4
+
+
+def test_only_the_missing_routes_are_made_up():
+    two = load("ors_short_alternatives")
+    two["features"] = two["features"][:2]
+    client, bodies = ors(alternatives=(200, two), left=ok("ors_long_via_left"))
+    planned = plan_routes(client, CHICAGO, JOLIET)
+    assert [p.synthetic for p in planned] == [False, False, True]
+    assert len(bodies) == 2  # one via call, to the left waypoint
+
+
+def test_synthetic_duplicate_of_the_main_route_is_dropped():
+    client, _ = ors(
+        direct=ok("ors_long_direct"),
+        left=ok("ors_long_direct"),
+        right=ok("ors_long_via_right"),
+    )
+    assert summary(plan_routes(client, CHICAGO, DENVER)) == [
+        ("A", False, 68845.0),
+        ("B", True, 86917.9),
+    ]
+
+
+def test_failed_via_call_costs_only_that_route(caplog):
+    client, _ = ors(
+        direct=ok("ors_long_direct"),
+        left=(400, {"error": {"code": 2010, "message": "Could not find routable point"}}),
+        right=ok("ors_long_via_right"),
+    )
+    with caplog.at_level(logging.WARNING, logger="providers.routing"):
+        planned = plan_routes(client, CHICAGO, DENVER)
+    assert [(p.label, p.synthetic) for p in planned] == [("A", False), ("B", True)]
+    assert "synthetic route via" in caplog.text
+
+
+def test_zero_length_route_gets_no_synthetic_alternatives():
+    point = list(CHICAGO)
+    step = {"way_points": [0, 1], "duration": 0}
+    feature = {
+        "geometry": {"coordinates": [point, point]},
+        "properties": {"summary": {}, "segments": [{"steps": [step]}]},  # ORS omits zeros
+    }
+    client, bodies = ors(alternatives=(200, {"features": [feature]}))
+    assert summary(plan_routes(client, CHICAGO, CHICAGO)) == [("A", False, 0.0)]
+    assert len(bodies) == 1
+
+
+def test_real_route_errors_propagate():
+    client, _ = ors(direct=(400, {"error": {"code": 2010, "message": "no point"}}))
+    with pytest.raises(RoutingError, match="2010|no point"):
+        plan_routes(client, CHICAGO, DENVER)
