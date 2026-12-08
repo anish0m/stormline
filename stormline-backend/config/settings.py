@@ -178,10 +178,12 @@ REST_FRAMEWORK = {
     # Views opt in with throttle_scope = "plan".
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"plan": os.environ.get("PLAN_RATE_LIMIT", "20/min")},
+    # Every error body is {code, message, detail?} (SRS 3.3.2).
+    "EXCEPTION_HANDLER": "api.exceptions.exception_handler",
 }
 
 
-# --- Logging: plain console logs (structured per-plan logs come later, N-9) ---
+# --- Logging: plain console logs; api.planner writes one JSON line per plan (N-9, SR-OBS-1) ---
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
