@@ -151,12 +151,17 @@ describe("App", () => {
     expect(routeB).toHaveAttribute("aria-pressed", "true");
     expect(map).toHaveAttribute("data-selected", "B");
     await user.click(within(sheet).getByRole("button", { name: "Route A details" }));
-    expect(within(sheet).getByRole("region", { name: "Route A details" })).toBeInTheDocument();
+    const details = screen.getByRole("dialog", { name: "Route A details" });
+    expect(details).toHaveTextContent("Recommendation reasoning");
     expect(map).toHaveAttribute("data-selected", "A"); // details also show it on the map
+    await user.click(within(details).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(within(map).getByRole("button", { name: "Map checkpoint" }));
     expect(map).toHaveAttribute("data-selected", "B");
-    expect(within(sheet).getByRole("region", { name: "Route B · mile 25.0" })).toBeInTheDocument();
-    expect(within(sheet).queryByRole("region", { name: "Route A details" })).toBeNull(); // one panel
+    const checkpoint = screen.getByRole("dialog", { name: "Route B · mile 25.0" });
+    expect(checkpoint).toHaveTextContent("Covers");
+    await user.click(within(checkpoint).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Risk guide" }));
     const guide = screen.getByRole("dialog", { name: "Weather risk guide" });
     await user.click(within(guide).getByRole("button", { name: "Close" }));

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Modal } from "../../components/Modal";
 import type { Checkpoint, RiskLevel, TripPlan } from "../../lib/api";
+import { checkpointTitle } from "../../lib/checkpointText";
 import { VARIABLE_NAME, type HeatVariable } from "../../lib/heatmap";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
@@ -26,7 +27,7 @@ interface RouteAnalysisPageProps {
   onEditTrip: () => void;
 }
 
-/** The one details panel under the cards (ui-template #panel): a route or a checkpoint. */
+/** The one details modal (ui-template route/checkpoint details panels): a route or a checkpoint. */
 type Panel =
   | { kind: "route"; label: string }
   | { kind: "checkpoint"; label: string; checkpoint: Checkpoint }
@@ -86,6 +87,12 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
     return position && truckLayer(position);
   }, [plan.routes, selected, heat, hour]);
   const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);
+  const panelCheckpoint = panel?.kind === "checkpoint" ? panel : null;
+  const panelTitle = panelRoute
+    ? `Route ${panelRoute.label} details`
+    : panelCheckpoint
+      ? checkpointTitle(panelCheckpoint.label, panelCheckpoint.checkpoint)
+      : "";
 
   function showRoute(label: string) {
     setSelected(label);
@@ -188,16 +195,6 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
                   </li>
                 ))}
               </ul>
-              {panelRoute && (
-                <RouteDetails route={panelRoute} plan={plan} onClose={() => setPanel(null)} />
-              )}
-              {panel?.kind === "checkpoint" && (
-                <CheckpointDetails
-                  label={panel.label}
-                  checkpoint={panel.checkpoint}
-                  onClose={() => setPanel(null)}
-                />
-              )}
             </div>
           </BottomSheet>
         </div>
@@ -206,6 +203,14 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
           road and weather alerts.
         </p>
       </main>
+      <Modal
+        open={Boolean(panelRoute || panelCheckpoint)}
+        title={panelTitle}
+        onClose={() => setPanel(null)}
+      >
+        {panelRoute && <RouteDetails route={panelRoute} plan={plan} />}
+        {panelCheckpoint && <CheckpointDetails checkpoint={panelCheckpoint.checkpoint} />}
+      </Modal>
       <Modal open={guideOpen} title="Weather risk guide" onClose={() => setGuideOpen(false)}>
         <RiskGuide />
       </Modal>

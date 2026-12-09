@@ -362,18 +362,10 @@
   background: var(--white);
   border: 1px solid var(--line);
 }
-/* ui-template route-details-panel */
-.route-details {
-  position: relative;
-  margin-top: 16px;
-  padding: 20px;
-  border-top: 5px solid var(--teal-dark);
-  border-radius: 12px;
-  background: var(--white);
-  box-shadow: var(--shadow);
-}
+/* ui-template route-details-panel / checkpoint-details-panel, inside a Modal */
 .route-details .tag {
   display: inline-block;
+  margin: 4px 0 14px;
   padding: 3px 10px;
   border-radius: 20px;
   background: #e0f8f2;
@@ -381,37 +373,12 @@
   font-size: 12px;
   font-weight: 700;
 }
-.route-details h3 {
-  margin: 10px 0 14px;
-  padding-right: 38px;
-  font-size: 21px;
-}
-.route-details h3:focus {
-  outline: none;
-}
-.route-details h4 {
-  margin: 20px 0 6px;
-  font-size: 16px;
-  color: var(--navy);
-}
 .route-details p {
   margin: 0 0 10px;
   line-height: 1.65;
 }
 .route-details small {
   color: var(--muted);
-}
-.route-details .close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 9px;
-  background: #edf4f4;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
 }
 .metrics {
   display: grid;

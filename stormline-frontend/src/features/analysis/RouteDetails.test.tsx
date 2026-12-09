@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { PlannedRoute, TripPlan } from "../../lib/api";
 import { RouteDetails } from "./RouteDetails";
 
@@ -25,23 +24,16 @@ const PLAN = { recommended: "A", explanation: "Route A: severe miles 0.0 vs 25.0
 
 describe("RouteDetails", () => {
   it("lists the route's numbers and the reasoning", () => {
-    render(<RouteDetails route={ROUTE} plan={PLAN} onClose={() => {}} />);
-    const panel = screen.getByRole("region", { name: "Route A details" });
+    const { container } = render(<RouteDetails route={ROUTE} plan={PLAN} />);
+    const panel = container.firstElementChild as HTMLElement;
     expect(panel).toHaveTextContent("Recommended");
     expect(panel).toHaveTextContent("Drive time4 h 2 min");
     expect(panel).toHaveTextContent("Worst riskHigh");
     expect(panel).toHaveTextContent("High12.5 mi");
     expect(panel).toHaveTextContent("Average risk0.40 / 4");
     expect(panel).toHaveTextContent("Checkpoints3");
+    expect(screen.getByRole("heading", { name: "Recommendation reasoning" })).toBeInTheDocument();
     expect(panel).toHaveTextContent(PLAN.explanation);
     expect(panel).toHaveTextContent("detour waypoint");
-  });
-
-  it("moves focus to its heading and closes", async () => {
-    const onClose = vi.fn();
-    render(<RouteDetails route={ROUTE} plan={PLAN} onClose={onClose} />);
-    expect(screen.getByRole("heading", { name: "Route A details" })).toHaveFocus();
-    await userEvent.click(screen.getByRole("button", { name: "Close route details" }));
-    expect(onClose).toHaveBeenCalled();
   });
 });
