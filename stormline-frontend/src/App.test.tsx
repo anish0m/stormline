@@ -72,13 +72,13 @@ vi.mock("./features/analysis/RouteMap", () => ({
   }: {
     selected: string | null;
     onSelect: (label: string, checkpoint?: unknown) => void;
-    heatmap?: { props: { visible: boolean } } | null;
+    heatmap?: object | null;
   }) => (
     <div
       role="region"
       aria-label="Route map"
       data-selected={selected ?? ""}
-      data-heatmap={heatmap ? (heatmap.props.visible ? "shown" : "hidden") : "none"}
+      data-heatmap={heatmap ? "shown" : "none"}
     >
       <button type="button" onClick={() => onSelect("B", CHECKPOINT)}>
         Map checkpoint
@@ -189,7 +189,7 @@ describe("App", () => {
     );
 
     await user.click(screen.getByRole("checkbox", { name: "Weather overlay" }));
-    expect(map).toHaveAttribute("data-heatmap", "hidden");
+    expect(map).toHaveAttribute("data-heatmap", "none"); // the layer is removed, not emptied
     expect(screen.getByRole("group", { name: "Overlay shows" })).toBeDisabled();
     expect(fetch).toHaveBeenCalledTimes(2); // no request while switching
   });

@@ -68,8 +68,9 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
   const [overlay, setOverlay] = useState(true);
   const [variable, setVariable] = useState<HeatVariable>("risk");
   const hour = 0; // E4-3 adds the 0–48 h slider
+  // overlay off = no heatmap layer at all (and no repaint while it is off)
   const heatLayer = useMemo(
-    () => (heat.status === "ready" ? heatmapLayer(heat.heatmap, variable, hour, overlay) : null),
+    () => (heat.status === "ready" && overlay ? heatmapLayer(heat.heatmap, variable, hour) : null),
     [heat, variable, overlay],
   );
   const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);

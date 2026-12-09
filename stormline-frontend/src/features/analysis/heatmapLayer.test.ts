@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_DATA, type Heatmap } from "../../lib/heatmap";
 import { RISK_RGB } from "../../lib/routeStyle";
 import {
@@ -127,17 +127,26 @@ describe("peakLevel", () => {
 });
 
 describe("heatmapLayer", () => {
-  it("places the image on the grid in lon/lat", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("places the painted image on the grid in lon/lat", () => {
+    // jsdom has no ImageData; stand in for the browser's
+    class FakeImageData {
+      data: Uint8ClampedArray;
+      width: number;
+      height: number;
+      constructor(data: Uint8ClampedArray, width: number, height: number) {
+        this.data = data;
+        this.width = width;
+        this.height = height;
+      }
+    }
+    vi.stubGlobal("ImageData", FakeImageData);
     const layer = heatmapLayer(HEATMAP, "risk", 0);
     expect(layer.id).toBe("heatmap");
     expect(layer.props.bounds).toEqual([-107.25, 36.75, -102.25, 41.75]);
     expect(layer.props._imageCoordinateSystem).toBe("lnglat");
-    expect(layer.props.visible).toBe(true);
-  });
-
-  it("paints nothing while hidden", () => {
-    const layer = heatmapLayer(HEATMAP, "risk", 0, false);
-    expect(layer.props.visible).toBe(false);
-    expect(layer.props.image).toBeNull();
+    // always a real image: deck.gl cannot make a texture from null
+    expect(layer.props.image).toMatchObject({ width: heatImage(HEATMAP, "risk", 0).width });
   });
 });

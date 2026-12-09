@@ -171,17 +171,14 @@ function clampHour(heatmap: Heatmap, hour: number): number {
 /**
  * SR-HM-6: the decoded levels are only looked up and repainted into one small image per
  * frame; no request and no geometry is rebuilt. The image is placed in lon/lat, so its rows
- * line up with the grid latitudes on the Mercator map.
+ * line up with the grid latitudes on the Mercator map. To hide the overlay, leave the layer
+ * out: deck.gl cannot turn a null image into a texture.
  */
-export function heatmapLayer(
-  heatmap: Heatmap,
-  variable: HeatVariable,
-  hour: number,
-  visible = true,
-) {
+export function heatmapLayer(heatmap: Heatmap, variable: HeatVariable, hour: number) {
   const grid = heatGrid(heatmap);
-  let image: ImageData | null = null;
-  if (visible && typeof ImageData !== "undefined") {
+  // jsdom has no ImageData; there the layer only carries its placement
+  let image: ImageData | undefined;
+  if (typeof ImageData !== "undefined") {
     const { data, width, height } = heatImage(heatmap, variable, hour);
     image = new ImageData(data, width, height);
   }
@@ -189,7 +186,6 @@ export function heatmapLayer(
     id: "heatmap",
     image,
     bounds: grid.bounds,
-    visible,
     _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
   });
 }
