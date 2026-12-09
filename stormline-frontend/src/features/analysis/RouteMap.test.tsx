@@ -110,11 +110,12 @@ describe("RouteMap", () => {
     expect(maps[0].remove).toHaveBeenCalled();
   });
 
-  it("draws the heatmap under the routes without rebuilding the route layers", () => {
+  it("draws the heatmap under the routes and the truck on top without rebuilding the routes", () => {
     stubWebGL2(true);
     const heat = (hour: number) => ({ id: "heatmap", hour }) as unknown as Layer;
+    const truck = { id: "truck" } as unknown as Layer;
     const { rerender } = render(
-      <RouteMap routes={ROUTES} selected="A" onSelect={() => {}} heatmap={heat(0)} />,
+      <RouteMap routes={ROUTES} selected="A" onSelect={() => {}} heatmap={heat(0)} truck={truck} />,
     );
     const [overlay] = overlays;
     const layersAt = (call: number) =>
@@ -125,9 +126,12 @@ describe("RouteMap", () => {
       "route-casing",
       "route-lines",
       "checkpoints",
+      "truck",
     ]);
 
-    rerender(<RouteMap routes={ROUTES} selected="A" onSelect={() => {}} heatmap={heat(1)} />);
+    rerender(
+      <RouteMap routes={ROUTES} selected="A" onSelect={() => {}} heatmap={heat(1)} truck={truck} />,
+    );
     expect(layersAt(1)[0]).toEqual(heat(1));
     // same route layer objects, so deck.gl keeps their geometry
     layersAt(1)

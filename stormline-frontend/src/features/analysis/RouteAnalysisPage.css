@@ -178,6 +178,47 @@
 .heat-status:empty {
   margin: 0; /* stays in the page so screen readers announce the next message */
 }
+/* E4-3 forecast slider (ui-template .forecast) */
+.forecast-slider {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 20px;
+}
+.forecast-slider .play {
+  grid-row: span 2;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--deep);
+  font-size: 14px;
+  cursor: pointer;
+}
+.forecast-slider .play:focus-visible {
+  outline: 3px solid var(--teal-dark);
+  outline-offset: 3px;
+}
+.forecast-slider label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.forecast-slider label span {
+  display: block;
+}
+.forecast-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--teal-dark);
+}
+.forecast-slider .hour-label {
+  grid-column: 2;
+  justify-self: end;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
 .legend {
   display: flex;
   flex-wrap: wrap;

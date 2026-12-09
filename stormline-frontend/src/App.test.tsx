@@ -19,6 +19,14 @@ const PLAN = {
       distance_mi: 100.7,
       duration_s: 6000,
       arrival_at: "2026-12-09T16:00:00Z",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-105, 39.7],
+          [-104.8, 41.1],
+        ],
+      },
+      cum_s: [0, 6000],
       checkpoints: [],
       summary: {
         no_travel_mi: 0,
@@ -36,6 +44,14 @@ const PLAN = {
       distance_mi: 107.3,
       duration_s: 6600,
       arrival_at: "2026-12-09T16:10:00Z",
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [-105, 39.7],
+          [-104.8, 41.1],
+        ],
+      },
+      cum_s: [0, 6600],
       summary: {
         no_travel_mi: 0,
         severe_mi: 0,

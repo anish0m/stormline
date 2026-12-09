@@ -32,10 +32,18 @@ interface RouteMapProps {
   onSelect: (label: string, checkpoint?: Checkpoint) => void;
   /** the weather overlay, drawn under the routes */
   heatmap?: Layer | null;
+  /** N-3: the truck at the forecast hour, drawn on top */
+  truck?: Layer | null;
 }
 
 /** MapLibre basemap with deck.gl route lines in WebGL (no DOM markers). */
-export function RouteMap({ routes, selected, onSelect, heatmap = null }: RouteMapProps) {
+export function RouteMap({
+  routes,
+  selected,
+  onSelect,
+  heatmap = null,
+  truck = null,
+}: RouteMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -94,10 +102,10 @@ export function RouteMap({ routes, selected, onSelect, heatmap = null }: RouteMa
     if (!deck) return;
     // SR-PERF-5: time from the layer update to the next painted frame (target 50 ms or less)
     const start = performance.now();
-    deck.setProps({ layers: [heatmap, ...routeLayerList] });
+    deck.setProps({ layers: [heatmap, ...routeLayerList, truck] });
     const frame = requestAnimationFrame(() => performance.measure("map-layers", { start }));
     return () => cancelAnimationFrame(frame);
-  }, [heatmap, routeLayerList]);
+  }, [heatmap, routeLayerList, truck]);
 
   return (
     <div ref={container} className="route-map" role="region" aria-label="Route map">
