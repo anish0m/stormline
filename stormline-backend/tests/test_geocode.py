@@ -129,10 +129,11 @@ def test_search_retries_once_on_gateway_error_and_network_error():
 
 @pytest.mark.parametrize("status", [401, 429, 500])
 def test_search_raises_with_provider_status(status: int) -> None:
-    pelias = Pelias(httpx.Response(status))
+    pelias = Pelias(httpx.Response(status), httpx.Response(status))
     with pelias.client() as client, pytest.raises(GeocodeError) as info:
         search(client, "Austin")
     assert info.value.status == status
+    assert len(pelias.seen) == (2 if status == 429 else 1)  # only a rate limit is retried
     assert cache.get(cache_key("Austin")) is None
 
 
@@ -212,7 +213,7 @@ def test_endpoint_accepts_120_characters(pelias):
     [(429, 503, "provider_busy"), (500, 502, "provider_error"), (401, 502, "provider_error")],
 )
 def test_endpoint_maps_provider_errors(pelias, status, expected, code):
-    pelias(httpx.Response(status))
+    pelias(httpx.Response(status), httpx.Response(status))
     response = get("Austin")
     assert response.status_code == expected
     assert response.json()["code"] == code
