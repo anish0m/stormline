@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { PlannedRoute } from "../../lib/api";
+import type { PathLayer, ScatterplotLayer } from "@deck.gl/layers";
+import type { Checkpoint, PlannedRoute } from "../../lib/api";
 import { RISK_RGB, UNKNOWN_RGB } from "../../lib/routeStyle";
-import { routeLayers, routeRuns, type RouteRun } from "./routeLayers";
+import {
+  checkpointDots,
+  routeLayers,
+  routeRuns,
+  type CheckpointDot,
+  type RouteRun,
+} from "./routeLayers";
 
-function route(label: string): PlannedRoute {
+const cp = (mile: number) => ({ mile, lat: 35, lon: -97, risk: "SEVERE" }) as Checkpoint;
+
+function route(label: string, checkpoints: Checkpoint[] = []): PlannedRoute {
   return {
     label,
     geometry: {
@@ -13,7 +22,7 @@ function route(label: string): PlannedRoute {
         [1, 0],
       ],
     },
-    checkpoints: [],
+    checkpoints,
   } as unknown as PlannedRoute;
 }
 
@@ -34,7 +43,11 @@ describe("routeRuns", () => {
 });
 
 describe("routeLayers", () => {
-  const [casing, lines] = routeLayers(routes, "B");
+  const [casing, lines, dots] = routeLayers(routes, "B") as [
+    PathLayer<RouteRun>,
+    PathLayer<RouteRun>,
+    ScatterplotLayer<CheckpointDot>,
+  ];
   const run = (selected: boolean, risk: RouteRun["risk"] = "HIGH"): RouteRun => ({
     label: "X",
     path: [],
@@ -57,5 +70,26 @@ describe("routeLayers", () => {
     const color = lines.props.getColor as unknown as Accessor<number[]>;
     expect(color(run(true))).toEqual([...RISK_RGB.HIGH, 255]);
     expect(color(run(false, null))).toEqual([...UNKNOWN_RGB, 130]);
+  });
+
+  it("adds pickable checkpoint dots above the lines", () => {
+    expect(dots.id).toBe("checkpoints");
+    expect(dots.props.pickable).toBe(true);
+    const fill = dots.props.getFillColor as unknown as (d: CheckpointDot) => number[];
+    const radius = dots.props.getRadius as unknown as (d: CheckpointDot) => number;
+    const dot = (selected: boolean) => ({ label: "A", checkpoint: cp(0), selected });
+    expect(fill(dot(true))).toEqual([...RISK_RGB.SEVERE, 255]);
+    expect(radius(dot(true))).toBeGreaterThan(radius(dot(false)));
+  });
+});
+
+describe("checkpointDots", () => {
+  it("lists every route's checkpoints with the selected route last", () => {
+    const dots = checkpointDots([route("A", [cp(0), cp(25)]), route("B", [cp(0)])], "A");
+    expect(dots.map((d) => [d.label, d.checkpoint.mile, d.selected])).toEqual([
+      ["B", 0, false],
+      ["A", 0, true],
+      ["A", 25, true],
+    ]);
   });
 });

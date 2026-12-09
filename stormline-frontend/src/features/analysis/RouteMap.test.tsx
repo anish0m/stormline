@@ -86,6 +86,22 @@ describe("RouteMap", () => {
     onClick({ object: { label: "A" } });
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("A");
 
+    const tooltip = overlay.props.getTooltip as (info: object) => { text: string } | null;
+    expect(tooltip({ layer: { id: "route-lines" }, object: { label: "A" } })).toBeNull();
+    const checkpoint = {
+      mile: 25,
+      eta: "",
+      risk: "LOW",
+      wind_mph: null,
+      gust_mph: null,
+      rain_in_hr: null,
+      snow_in_hr: null,
+      reasons: [],
+    };
+    expect(
+      tooltip({ layer: { id: "checkpoints" }, object: { label: "A", checkpoint } })?.text,
+    ).toMatch(/^Route A · mile 25.0\nETA —\nRisk: Low/);
+
     unmount();
     expect(maps[0].remove).toHaveBeenCalled();
   });
