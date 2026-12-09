@@ -109,8 +109,74 @@
   box-shadow: var(--shadow);
 }
 .mapcard h2 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 21px;
+}
+.map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.heat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.overlay-toggle,
+.heat-variable {
+  padding: 8px 12px;
+  border-radius: 30px;
+  background: #edf7f6;
+  font-size: 12px;
+}
+.overlay-toggle input {
+  accent-color: var(--teal-dark);
+}
+/* N-4: segmented Risk / Wind / Rain / Snow switch */
+.heat-variable {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+}
+.heat-variable label {
+  position: relative;
+}
+.heat-variable input {
+  position: absolute;
+  opacity: 0;
+}
+.heat-variable span {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 30px;
+  cursor: pointer;
+}
+.heat-variable input:checked + span {
+  background: var(--teal-dark);
+  color: var(--white);
+  font-weight: 700;
+}
+.heat-variable input:focus-visible + span {
+  outline: 3px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+.heat-variable:disabled {
+  opacity: 0.5;
+}
+.heat-variable:disabled span {
+  cursor: not-allowed;
+}
+.heat-status {
+  margin: 8px 0 0;
+}
+.heat-status:empty {
+  margin: 0; /* stays in the page so screen readers announce the next message */
 }
 .legend {
   display: flex;

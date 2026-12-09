@@ -1,16 +1,20 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Modal } from "../../components/Modal";
 import type { Checkpoint, RiskLevel, TripPlan } from "../../lib/api";
+import { VARIABLE_NAME, type HeatVariable } from "../../lib/heatmap";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { CheckpointDetails } from "./CheckpointDetails";
+import { HeatmapControls } from "./HeatmapControls";
+import { heatmapLayer } from "./heatmapLayer";
 import { NoTravelWarning } from "./NoTravelWarning";
 import { RouteCard } from "./RouteCard";
 import { RouteDetails } from "./RouteDetails";
 import { RiskGuide } from "./RiskGuide";
 import { tripLine } from "./tripLine";
 import { RouteMap } from "./RouteMap";
+import { useHeatmap, type HeatmapState } from "./useHeatmap";
 import "./RouteAnalysisPage.css";
 
 interface RouteAnalysisPageProps {
@@ -33,12 +37,30 @@ const LEGEND: [RiskLevel, string][] = [
   ["NO_TRAVEL", "No travel"],
 ];
 
+/** One line under the legend: loading, failure, or what a single-variable layer means. */
+function heatStatus(heat: HeatmapState, visible: boolean, variable: HeatVariable): string {
+  if (!visible) return "";
+  if (heat.status === "loading") return "Loading the weather overlay…";
+  if (heat.status === "error") return heat.message;
+  return variable === "risk"
+    ? ""
+    : `${VARIABLE_NAME[variable]} alone, against the brief's thresholds. Risk adds the load rules.`;
+}
+
 /** Step 02 (ui-template/route-analysis.html). */
 export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPageProps) {
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
   const [panel, setPanel] = useState<Panel>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [warningOpen, setWarningOpen] = useState(plan.status === "no_safe_route");
+  const heat = useHeatmap(plan.heatmap.id);
+  const [overlay, setOverlay] = useState(true);
+  const [variable, setVariable] = useState<HeatVariable>("risk");
+  const hour = 0; // E4-3 adds the 0–48 h slider
+  const heatLayer = useMemo(
+    () => (heat.status === "ready" ? heatmapLayer(heat.heatmap, variable, hour, overlay) : null),
+    [heat, variable, overlay],
+  );
   const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);
 
   function showRoute(label: string) {
@@ -88,8 +110,24 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
         </p>
         <div className="workspace">
           <section className="mapcard" aria-labelledby="map-title">
-            <h2 id="map-title">Route &amp; weather map</h2>
-            <RouteMap routes={plan.routes} selected={selected} onSelect={pickOnMap} />
+            <div className="map-head">
+              <div>
+                <h2 id="map-title">Route &amp; weather map</h2>
+                <small className="muted">Interactive corridor preview</small>
+              </div>
+              <HeatmapControls
+                visible={overlay}
+                onVisibleChange={setOverlay}
+                variable={variable}
+                onVariableChange={setVariable}
+              />
+            </div>
+            <RouteMap
+              routes={plan.routes}
+              selected={selected}
+              onSelect={pickOnMap}
+              heatmap={heatLayer}
+            />
             <ul className="legend" aria-label="Risk levels">
               {LEGEND.map(([level, name]) => (
                 <li key={level} data-risk={level}>
@@ -97,6 +135,9 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
                 </li>
               ))}
             </ul>
+            <p className="muted heat-status" role="status">
+              {heatStatus(heat, overlay, variable)}
+            </p>
             <p className="muted map-hint">
               Click a checkpoint to see its weather at the truck&apos;s arrival time.
             </p>

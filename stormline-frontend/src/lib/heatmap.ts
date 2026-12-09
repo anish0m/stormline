@@ -4,6 +4,12 @@ import { request } from "./api";
 /** N-4: the heatmap shows risk by default and can switch to one weather variable (FR-8.3). */
 export const HEAT_VARIABLES = ["risk", "wind", "rain", "snow"] as const;
 export type HeatVariable = (typeof HEAT_VARIABLES)[number];
+export const VARIABLE_NAME: Record<HeatVariable, string> = {
+  risk: "Risk",
+  wind: "Wind",
+  rain: "Rain",
+  snow: "Snow",
+};
 
 /** Level index 0..4 (LOW..NO_TRAVEL), or NO_DATA where the cell had no forecast. */
 export const NO_DATA = 255;
