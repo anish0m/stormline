@@ -20,7 +20,13 @@ from domain.alternatives import (
     resample,
 )
 from domain.sampling import LonLat, cumulative_miles, haversine_mi
-from providers.routing import PlannedRoute, RoutingError, parse_routes, plan_routes
+from providers.routing import (
+    ENDPOINT_SNAP_M,
+    PlannedRoute,
+    RoutingError,
+    parse_routes,
+    plan_routes,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CHICAGO, JOLIET, DENVER = (-87.6298, 41.8781), (-88.0817, 41.525), (-104.9903, 39.7392)
@@ -255,7 +261,7 @@ def test_long_trip_skips_alternatives_and_adds_two_synthetic_routes():
     assert not any("alternative_routes" in body for body in bodies)
     vias = sorted(tuple(body["coordinates"][1]) for body in bodies[1:])
     assert vias == sorted(offset_waypoints(planned[0].route.coords))
-    assert all(body["radiuses"] == [-1, -1, -1] for body in bodies[1:])
+    assert all(body["radiuses"] == [ENDPOINT_SNAP_M, -1, ENDPOINT_SNAP_M] for body in bodies[1:])
 
 
 def test_error_2004_falls_back_to_the_direct_route():
