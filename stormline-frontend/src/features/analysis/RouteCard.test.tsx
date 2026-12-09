@@ -24,7 +24,15 @@ const PLAN = { recommended: "A" } as TripPlan;
 
 describe("RouteCard", () => {
   it("shows status, distance, duration and risky miles", () => {
-    render(<RouteCard route={ROUTE} plan={PLAN} selected={false} onSelect={() => {}} />);
+    render(
+      <RouteCard
+        route={ROUTE}
+        plan={PLAN}
+        selected={false}
+        onSelect={() => {}}
+        onDetails={() => {}}
+      />,
+    );
     const card = screen.getByRole("article", { name: "Route B" });
     expect(card).toHaveTextContent("Not advised");
     expect(card).toHaveTextContent("107.3 mi · 1 h 45 min");
@@ -33,16 +41,29 @@ describe("RouteCard", () => {
 
   it("says when a route has no high-risk miles", () => {
     const calm = { ...ROUTE, summary: { ...ROUTE.summary, no_travel_mi: 0, high_mi: 0 } };
-    render(<RouteCard route={calm} plan={PLAN} selected onSelect={() => {}} />);
+    render(
+      <RouteCard route={calm} plan={PLAN} selected onSelect={() => {}} onDetails={() => {}} />,
+    );
     expect(screen.getByText("No high-risk miles")).toBeInTheDocument();
   });
 
-  it("selects its route", async () => {
+  it("selects its route and opens its details", async () => {
     const onSelect = vi.fn();
-    render(<RouteCard route={ROUTE} plan={PLAN} selected={false} onSelect={onSelect} />);
+    const onDetails = vi.fn();
+    render(
+      <RouteCard
+        route={ROUTE}
+        plan={PLAN}
+        selected={false}
+        onSelect={onSelect}
+        onDetails={onDetails}
+      />,
+    );
     const button = screen.getByRole("button", { name: "Show Route B on the map" });
     expect(button).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(button);
     expect(onSelect).toHaveBeenCalledWith("B");
+    await userEvent.click(screen.getByRole("button", { name: "Route B details" }));
+    expect(onDetails).toHaveBeenCalledWith("B");
   });
 });

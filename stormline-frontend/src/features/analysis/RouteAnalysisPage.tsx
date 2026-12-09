@@ -4,6 +4,7 @@ import type { RiskLevel, TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { RouteCard } from "./RouteCard";
+import { RouteDetails } from "./RouteDetails";
 import { tripLine } from "./tripLine";
 import { RouteMap } from "./RouteMap";
 import "./RouteAnalysisPage.css";
@@ -25,6 +26,13 @@ const LEGEND: [RiskLevel, string][] = [
 /** Step 02 (ui-template/route-analysis.html). */
 export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPageProps) {
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
+  const [details, setDetails] = useState<string | null>(null);
+  const detailRoute = plan.routes.find((r) => r.label === details);
+
+  function showDetails(label: string) {
+    setSelected(label);
+    setDetails(label);
+  }
   return (
     <>
       <header className="app-header">
@@ -81,10 +89,14 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
                     plan={plan}
                     selected={route.label === selected}
                     onSelect={setSelected}
+                    onDetails={showDetails}
                   />
                 </li>
               ))}
             </ul>
+            {detailRoute && (
+              <RouteDetails route={detailRoute} plan={plan} onClose={() => setDetails(null)} />
+            )}
           </BottomSheet>
         </div>
       </main>

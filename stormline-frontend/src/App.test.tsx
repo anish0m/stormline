@@ -19,6 +19,7 @@ const PLAN = {
       distance_mi: 100.7,
       duration_s: 6000,
       arrival_at: "2026-12-09T16:00:00Z",
+      checkpoints: [],
       summary: {
         no_travel_mi: 0,
         severe_mi: 0,
@@ -102,6 +103,9 @@ describe("App", () => {
     await user.click(routeB);
     expect(routeB).toHaveAttribute("aria-pressed", "true");
     expect(map).toHaveAttribute("data-selected", "B");
+    await user.click(within(sheet).getByRole("button", { name: "Route A details" }));
+    expect(within(sheet).getByRole("region", { name: "Route A details" })).toBeInTheDocument();
+    expect(map).toHaveAttribute("data-selected", "A"); // details also show it on the map
     expect(
       JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string),
     ).toMatchObject({

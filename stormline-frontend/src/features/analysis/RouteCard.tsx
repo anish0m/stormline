@@ -7,10 +7,11 @@ interface RouteCardProps {
   plan: TripPlan;
   selected: boolean;
   onSelect: (label: string) => void;
+  onDetails: (label: string) => void;
 }
 
 /** One route in "Compare routes" (ui-template .route card). */
-export function RouteCard({ route, plan, selected, onSelect }: RouteCardProps) {
+export function RouteCard({ route, plan, selected, onSelect, onDetails }: RouteCardProps) {
   const status = routeStatus(route, plan);
   const risky = exposure(route);
   return (
@@ -38,6 +39,14 @@ export function RouteCard({ route, plan, selected, onSelect }: RouteCardProps) {
           onClick={() => onSelect(route.label)}
         >
           {selected ? "On map" : "Show on map"}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          aria-label={`Route ${route.label} details`}
+          onClick={() => onDetails(route.label)}
+        >
+          Details
         </button>
       </div>
     </article>
