@@ -59,7 +59,7 @@ export function ForecastSlider({ hours, start, hour, onHourChange }: ForecastSli
           onChange={(e) => onHourChange(Number(e.target.value))}
         />
       </label>
-      <output aria-live="off">{label}</output>
+      <span className="hour-label">{label}</span>
     </div>
   );
 }

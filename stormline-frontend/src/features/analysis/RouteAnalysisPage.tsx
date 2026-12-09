@@ -7,6 +7,7 @@ import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { CheckpointDetails } from "./CheckpointDetails";
 import { HeatmapControls } from "./HeatmapControls";
+import { ForecastSlider } from "./ForecastSlider";
 import { heatmapLayer, peakLevel } from "./heatmapLayer";
 import { NoTravelWarning } from "./NoTravelWarning";
 import { RouteCard } from "./RouteCard";
@@ -67,11 +68,11 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
   const heat = useHeatmap(plan.heatmap.id);
   const [overlay, setOverlay] = useState(true);
   const [variable, setVariable] = useState<HeatVariable>("risk");
-  const hour = 0; // E4-3 adds the 0–48 h slider
+  const [hour, setHour] = useState(0);
   // overlay off = no heatmap layer at all (and no repaint while it is off)
   const heatLayer = useMemo(
     () => (heat.status === "ready" && overlay ? heatmapLayer(heat.heatmap, variable, hour) : null),
-    [heat, variable, overlay],
+    [heat, variable, overlay, hour],
   );
   const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);
 
@@ -140,6 +141,14 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
               onSelect={pickOnMap}
               heatmap={heatLayer}
             />
+            {heat.status === "ready" && (
+              <ForecastSlider
+                hours={heat.heatmap.hours}
+                start={heat.heatmap.start}
+                hour={hour}
+                onHourChange={setHour}
+              />
+            )}
             <ul className="legend" aria-label="Risk levels">
               {LEGEND.map(([level, name]) => (
                 <li key={level} data-risk={level}>
