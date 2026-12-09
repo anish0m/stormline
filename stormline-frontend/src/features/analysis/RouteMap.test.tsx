@@ -59,7 +59,7 @@ describe("RouteMap", () => {
     expect(maps).toHaveLength(0);
   });
 
-  it("fits the routes, restyles on selection, selects on click and cleans up", () => {
+  it("fits the routes, restyles on selection, selects on click (with the checkpoint) and cleans up", () => {
     stubWebGL2(true);
     const onSelect = vi.fn();
     const { rerender, unmount } = render(
@@ -84,7 +84,10 @@ describe("RouteMap", () => {
     const onClick = overlay.props.onClick as (info: { object?: unknown }) => void;
     onClick({});
     onClick({ object: { label: "A" } });
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith("A");
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("A", undefined);
+    const cp = { idx: 1 };
+    onClick({ object: { label: "B", checkpoint: cp } });
+    expect(onSelect).toHaveBeenLastCalledWith("B", cp);
 
     const tooltip = overlay.props.getTooltip as (info: object) => { text: string } | null;
     expect(tooltip({ layer: { id: "route-lines" }, object: { label: "A" } })).toBeNull();

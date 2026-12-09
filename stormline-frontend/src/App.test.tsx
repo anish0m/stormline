@@ -49,10 +49,34 @@ const PLAN = {
   heatmap: { id: "hm_1", status: "pending" },
 } as unknown as TripPlan;
 
+const CHECKPOINT = {
+  idx: 1,
+  mile: 25,
+  segment_mi: 25,
+  eta: "2026-12-09T14:15:00Z",
+  forecast_hour: "2026-12-09T14:00:00Z",
+  wind_mph: 10,
+  gust_mph: 15,
+  rain_in_hr: 0,
+  snow_in_hr: 0,
+  risk: "LOW",
+  reasons: [],
+};
+
 // WebGL is not available in jsdom; RouteMap has its own tests
 vi.mock("./features/analysis/RouteMap", () => ({
-  RouteMap: ({ selected }: { selected: string | null }) => (
-    <div role="region" aria-label="Route map" data-selected={selected ?? ""} />
+  RouteMap: ({
+    selected,
+    onSelect,
+  }: {
+    selected: string | null;
+    onSelect: (label: string, checkpoint?: unknown) => void;
+  }) => (
+    <div role="region" aria-label="Route map" data-selected={selected ?? ""}>
+      <button type="button" onClick={() => onSelect("B", CHECKPOINT)}>
+        Map checkpoint
+      </button>
+    </div>
   ),
 }));
 
@@ -106,6 +130,10 @@ describe("App", () => {
     await user.click(within(sheet).getByRole("button", { name: "Route A details" }));
     expect(within(sheet).getByRole("region", { name: "Route A details" })).toBeInTheDocument();
     expect(map).toHaveAttribute("data-selected", "A"); // details also show it on the map
+    await user.click(within(map).getByRole("button", { name: "Map checkpoint" }));
+    expect(map).toHaveAttribute("data-selected", "B");
+    expect(within(sheet).getByRole("region", { name: "Route B · mile 25.0" })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("region", { name: "Route A details" })).toBeNull(); // one panel
     await user.click(screen.getByRole("button", { name: "Risk guide" }));
     const guide = screen.getByRole("dialog", { name: "Weather risk guide" });
     await user.click(within(guide).getByRole("button", { name: "Close" }));

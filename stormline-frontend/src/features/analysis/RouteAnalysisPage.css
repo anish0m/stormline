@@ -294,6 +294,34 @@
   font-size: 17px;
   font-weight: 700;
 }
+/* ui-template checkpoint-details-panel: tag in the checkpoint's risk colour */
+.checkpoint-details .notice {
+  margin-top: 14px;
+}
+.checkpoint-details[data-risk="LOW"] .tag {
+  color: var(--low);
+}
+.checkpoint-details[data-risk="MODERATE"] .tag {
+  background: #fdf5d9;
+  color: var(--moderate);
+}
+.checkpoint-details[data-risk="HIGH"] .tag {
+  background: #fdeadb;
+  color: var(--high);
+}
+.checkpoint-details[data-risk="SEVERE"] .tag,
+.checkpoint-details[data-risk="NO_TRAVEL"] .tag {
+  background: #fbe9ee;
+  color: var(--stop);
+}
+.checkpoint-details[data-risk="NONE"] .tag {
+  background: #edf1f4;
+  color: var(--muted);
+}
+.map-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
 /* ui-template weather-risk-guide-modal */
 .guide-scroll {
   overflow-x: auto;

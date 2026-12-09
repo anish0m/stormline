@@ -3,7 +3,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
-import type { PlannedRoute } from "../../lib/api";
+import type { Checkpoint, PlannedRoute } from "../../lib/api";
 import { routesBounds } from "../../lib/routeStyle";
 import { checkpointLines } from "../../lib/checkpointText";
 import { routeLayers, type CheckpointDot, type RouteRun } from "./routeLayers";
@@ -27,7 +27,8 @@ function supportsWebGL2(): boolean {
 interface RouteMapProps {
   routes: PlannedRoute[];
   selected: string | null;
-  onSelect: (label: string) => void;
+  /** a click on a route line gives its label; a click on a checkpoint also gives the checkpoint */
+  onSelect: (label: string, checkpoint?: Checkpoint) => void;
 }
 
 /** MapLibre basemap with deck.gl route lines in WebGL (no DOM markers). */
@@ -57,7 +58,8 @@ export function RouteMap({ routes, selected, onSelect }: RouteMapProps) {
       onClick: (info) => {
         // route runs and checkpoint dots both carry their route label
         const picked = info.object as RouteRun | CheckpointDot | undefined;
-        if (picked) onSelectRef.current(picked.label);
+        if (picked)
+          onSelectRef.current(picked.label, "checkpoint" in picked ? picked.checkpoint : undefined);
       },
       getTooltip: ({ object, layer }) =>
         layer?.id === "checkpoints" && object

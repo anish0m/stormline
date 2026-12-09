@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Modal } from "../../components/Modal";
-import type { RiskLevel, TripPlan } from "../../lib/api";
+import type { Checkpoint, RiskLevel, TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
+import { CheckpointDetails } from "./CheckpointDetails";
 import { RouteCard } from "./RouteCard";
 import { RouteDetails } from "./RouteDetails";
 import { RiskGuide } from "./RiskGuide";
@@ -17,6 +18,12 @@ interface RouteAnalysisPageProps {
   onEditTrip: () => void;
 }
 
+/** The one details panel under the cards (ui-template #panel): a route or a checkpoint. */
+type Panel =
+  | { kind: "route"; label: string }
+  | { kind: "checkpoint"; label: string; checkpoint: Checkpoint }
+  | null;
+
 const LEGEND: [RiskLevel, string][] = [
   ["LOW", "Low"],
   ["MODERATE", "Moderate"],
@@ -28,13 +35,18 @@ const LEGEND: [RiskLevel, string][] = [
 /** Step 02 (ui-template/route-analysis.html). */
 export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPageProps) {
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
-  const [details, setDetails] = useState<string | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
   const [guideOpen, setGuideOpen] = useState(false);
-  const detailRoute = plan.routes.find((r) => r.label === details);
+  const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);
 
-  function showDetails(label: string) {
+  function showRoute(label: string) {
     setSelected(label);
-    setDetails(label);
+    setPanel({ kind: "route", label });
+  }
+
+  function pickOnMap(label: string, checkpoint?: Checkpoint) {
+    setSelected(label);
+    if (checkpoint) setPanel({ kind: "checkpoint", label, checkpoint });
   }
   return (
     <>
@@ -75,7 +87,7 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
         <div className="workspace">
           <section className="mapcard" aria-labelledby="map-title">
             <h2 id="map-title">Route &amp; weather map</h2>
-            <RouteMap routes={plan.routes} selected={selected} onSelect={setSelected} />
+            <RouteMap routes={plan.routes} selected={selected} onSelect={pickOnMap} />
             <ul className="legend" aria-label="Risk levels">
               {LEGEND.map(([level, name]) => (
                 <li key={level} data-risk={level}>
@@ -83,6 +95,9 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
                 </li>
               ))}
             </ul>
+            <p className="muted map-hint">
+              Click a checkpoint to see its weather at the truck&apos;s arrival time.
+            </p>
           </section>
           <BottomSheet title="Compare routes">
             <p className="muted">Ranked by weather risk first.</p>
@@ -95,13 +110,20 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
                     plan={plan}
                     selected={route.label === selected}
                     onSelect={setSelected}
-                    onDetails={showDetails}
+                    onDetails={showRoute}
                   />
                 </li>
               ))}
             </ul>
-            {detailRoute && (
-              <RouteDetails route={detailRoute} plan={plan} onClose={() => setDetails(null)} />
+            {panelRoute && (
+              <RouteDetails route={panelRoute} plan={plan} onClose={() => setPanel(null)} />
+            )}
+            {panel?.kind === "checkpoint" && (
+              <CheckpointDetails
+                label={panel.label}
+                checkpoint={panel.checkpoint}
+                onClose={() => setPanel(null)}
+              />
             )}
           </BottomSheet>
         </div>
