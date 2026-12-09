@@ -1,3 +1,97 @@
+/* ui-template header + top section */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 76px;
+  padding: 0 max(5%, calc((100% - 1440px) / 2));
+  background: var(--navy);
+  color: var(--white);
+}
+.app-header .brand {
+  font-size: 22px;
+}
+.app-header > span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c0d5df;
+}
+.app-main {
+  max-width: 1540px;
+  margin: auto;
+  padding: 26px 4% 50px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.top h1 {
+  margin: 8px 0;
+  font-size: clamp(25px, 3vw, 39px);
+  line-height: 1.15;
+}
+.top p {
+  margin: 0 0 14px;
+}
+.muted {
+  color: var(--muted);
+}
+.crumb {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal-dark);
+  font-size: inherit;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.step-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #e0f8f2;
+  color: #09634d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.top .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.top .actions button {
+  padding: 11px 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+.top .actions button.primary {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 9px;
+  background: #fff0e4;
+  color: #853c13;
+}
+
 /* ui-template route-analysis: map card beside the "Compare routes" aside */
 .workspace {
   display: grid;
@@ -137,5 +231,14 @@
   }
   .mapcard {
     padding: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .app-header {
+    height: 60px;
+    padding: 0 4%;
+  }
+  .app-header > span {
+    display: none;
   }
 }

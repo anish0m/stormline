@@ -4,6 +4,7 @@ import type { RiskLevel, TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { RouteCard } from "./RouteCard";
+import { tripLine } from "./tripLine";
 import { RouteMap } from "./RouteMap";
 import "./RouteAnalysisPage.css";
 
@@ -30,14 +31,33 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
         <div className="brand" aria-label="StormLine">
           Storm<span>Line</span>
         </div>
-        <button type="button" className="secondary" onClick={onEditTrip}>
-          Edit trip
-        </button>
+        <span>Weather-aware truck routing</span>
       </header>
       <main className="app-main">
-        <h1>
-          {draft.origin?.label} → {draft.destination?.label}
-        </h1>
+        <div className="top">
+          <div>
+            <nav className="crumb" aria-label="Breadcrumb">
+              <button type="button" className="link" onClick={onEditTrip}>
+                Trip planner
+              </button>{" "}
+              / <span aria-current="page">Route analysis</span>
+            </nav>
+            <span className="step-tag">STEP 02 / 02 · ROUTE ANALYSIS</span>
+            <h1>
+              {draft.origin?.label} → {draft.destination?.label}
+            </h1>
+            <p className="muted">{tripLine(draft, plan.routes.length)}</p>
+          </div>
+          <div className="actions">
+            <button type="button" className="primary" onClick={onEditTrip}>
+              Edit trip
+            </button>
+          </div>
+        </div>
+        <p className="notice">
+          Risk levels are guidance from forecast weather, not a guarantee. Always follow official
+          road and weather alerts.
+        </p>
         <div className="workspace">
           <section className="mapcard" aria-labelledby="map-title">
             <h2 id="map-title">Route &amp; weather map</h2>
