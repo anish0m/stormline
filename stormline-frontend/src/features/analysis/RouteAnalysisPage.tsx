@@ -128,10 +128,6 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
             </button>
           </div>
         </div>
-        <p className="notice">
-          Risk levels are guidance from forecast weather, not a guarantee. Always follow official
-          road and weather alerts.
-        </p>
         <div className="workspace">
           <section className="mapcard" aria-labelledby="map-title">
             <div className="map-head">
@@ -205,6 +201,10 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
             </div>
           </BottomSheet>
         </div>
+        <p className="notice page-notice">
+          Risk levels are guidance from forecast weather, not a guarantee. Always follow official
+          road and weather alerts.
+        </p>
       </main>
       <Modal open={guideOpen} title="Weather risk guide" onClose={() => setGuideOpen(false)}>
         <RiskGuide />
