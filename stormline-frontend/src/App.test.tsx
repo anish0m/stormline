@@ -149,6 +149,29 @@ describe("App", () => {
     expect(screen.getByLabelText("Destination")).toHaveValue("Cheyenne, WY, USA");
   });
 
+  it("warns when no route is safe and closes on Review alternatives", async () => {
+    const unsafe = {
+      ...PLAN,
+      status: "no_safe_route",
+      recommended: null,
+      routes: PLAN.routes.map((r) => ({
+        ...r,
+        eligible: false,
+        checkpoints:
+          r.label === "A" ? [{ ...CHECKPOINT, risk: "NO_TRAVEL", reasons: ["wind 57.0 mph"] }] : [],
+      })),
+    };
+    stubFetch([200, unsafe]);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await user.click(screen.getByRole("button", { name: "Generate routes →" }));
+    const warning = await screen.findByRole("dialog", { name: "Unsafe travel conditions" });
+    expect(warning).toHaveTextContent("Route A reaches No Travel at mile 25.0: wind 57.0 mph.");
+    await user.click(within(warning).getByRole("button", { name: "Review alternatives" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("shows the server's message when planning fails", async () => {
     stubFetch([422, { code: "no_route", message: "No truck route found between these locations" }]);
     const user = userEvent.setup();
