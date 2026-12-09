@@ -38,6 +38,18 @@ DEBUG = env_bool("DJANGO_DEBUG", False)
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# Render sets this to the service's own hostname (e.g. stormline-api.onrender.com)
+if _render_host := os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(_render_host)
+
+# Production (DEBUG off) runs behind the host's HTTPS proxy, which also redirects HTTP to HTTPS.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+    SILENCED_SYSTEM_CHECKS = ["security.W008"]  # the proxy does the HTTPS redirect
+
 
 # Application definition
 
@@ -174,14 +186,21 @@ REST_FRAMEWORK = {
         if DEBUG
         else ["rest_framework.renderers.JSONRenderer"]
     ),
-    # Per-IP rate limit for planning trips (SRS NFR-6: 20 plans/min/IP).
-    # Views opt in with throttle_scope = "plan".
+    # Per-IP rate limits: plans per SRS NFR-6 (20/min/IP); geocode autocomplete looser.
+    # Views opt in with throttle_scope.
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"plan": os.environ.get("PLAN_RATE_LIMIT", "20/min")},
+    "DEFAULT_THROTTLE_RATES": {
+        "plan": os.environ.get("PLAN_RATE_LIMIT", "20/min"),
+        "geocode": os.environ.get("GEOCODE_RATE_LIMIT", "60/min"),
+        # The client polls a heatmap every 1 s for up to 30 s (SR-HM-5).
+        "heatmap": os.environ.get("HEATMAP_RATE_LIMIT", "120/min"),
+    },
+    # Every error body is {code, message, detail?} (SRS 3.3.2).
+    "EXCEPTION_HANDLER": "api.exceptions.exception_handler",
 }
 
 
-# --- Logging: plain console logs (structured per-plan logs come later, N-9) ---
+# --- Logging: plain console logs; api.planner writes one JSON line per plan (N-9, SR-OBS-1) ---
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -189,3 +208,10 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "simple"}},
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
+
+# --- External providers (amendments A3/A4). The ORS key comes only from the environment. ---
+ORS_API_KEY = os.environ.get("ORS_API_KEY", "")
+ORS_BASE_URL = os.environ.get("ORS_BASE_URL", "https://api.heigit.org").rstrip("/")
+ORS_TIMEOUT_S = float(os.environ.get("ORS_TIMEOUT_S", "30"))
+_open_meteo_url = os.environ.get("OPEN_METEO_BASE_URL", "https://api.open-meteo.com/v1")
+OPEN_METEO_BASE_URL = _open_meteo_url.rstrip("/")

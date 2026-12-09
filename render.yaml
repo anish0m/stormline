@@ -1,0 +1,26 @@
+# Render Blueprint: the hosted API (E5-2). Create it in Render: New → Blueprint → this repo.
+services:
+  - type: web
+    name: stormline-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./stormline-backend/Dockerfile
+    dockerContext: ./stormline-backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths: ["stormline-backend/**"]
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: ORS_API_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: GEOCODER_USER_AGENT
+        value: stormline-assessment
+      - key: LOG_LEVEL
+        value: INFO
