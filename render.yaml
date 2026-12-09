@@ -1,10 +1,12 @@
 # Render Blueprint: the hosted API and web app (E5-2). Create it in Render: New → Blueprint → this repo.
 services:
+  # Frankfurt: next to both providers (ORS in Heidelberg, Open-Meteo in Europe); the oregon
+  # outbound IP is shared and had already used up Open-Meteo's free daily limit
   - type: web
-    name: stormline-api
+    name: stormline-api-eu
     runtime: docker
     plan: free
-    region: oregon
+    region: frankfurt
     dockerfilePath: ./stormline-backend/Dockerfile
     dockerContext: ./stormline-backend
     healthCheckPath: /api/health
