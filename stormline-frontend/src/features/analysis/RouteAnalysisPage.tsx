@@ -14,6 +14,7 @@ import { RouteCard } from "./RouteCard";
 import { RouteDetails } from "./RouteDetails";
 import { RiskGuide } from "./RiskGuide";
 import { tripLine } from "./tripLine";
+import { truckLayer, truckPosition } from "./truckLayer";
 import { RouteMap } from "./RouteMap";
 import { useHeatmap, type HeatmapState } from "./useHeatmap";
 import "./RouteAnalysisPage.css";
@@ -74,6 +75,13 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
     () => (heat.status === "ready" && overlay ? heatmapLayer(heat.heatmap, variable, hour) : null),
     [heat, variable, overlay, hour],
   );
+  // N-3: where the truck on the selected route is at the slider's hour
+  const truck = useMemo(() => {
+    const route = plan.routes.find((r) => r.label === selected);
+    if (heat.status !== "ready" || !route) return null;
+    const position = truckPosition(route, Date.parse(heat.heatmap.start) + hour * 3_600_000);
+    return position && truckLayer(position);
+  }, [plan.routes, selected, heat, hour]);
   const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);
 
   function showRoute(label: string) {
@@ -140,6 +148,7 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
               selected={selected}
               onSelect={pickOnMap}
               heatmap={heatLayer}
+              truck={truck}
             />
             {heat.status === "ready" && (
               <ForecastSlider
