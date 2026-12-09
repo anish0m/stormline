@@ -12,16 +12,71 @@ const PLAN = {
   recommended: "A",
   explanation: "Route A: average risk 0.00 vs 0.15 on Route B",
   routes: [
-    { label: "A", distance_mi: 100.7 },
-    { label: "B", distance_mi: 107.3 },
+    {
+      label: "A",
+      rank: 1,
+      eligible: true,
+      distance_mi: 100.7,
+      duration_s: 6000,
+      arrival_at: "2026-12-09T16:00:00Z",
+      checkpoints: [],
+      summary: {
+        no_travel_mi: 0,
+        severe_mi: 0,
+        high_mi: 0,
+        avg_risk: 0,
+        unknown_mi: 0,
+        worst: "LOW",
+      },
+    },
+    {
+      label: "B",
+      rank: 2,
+      eligible: true,
+      distance_mi: 107.3,
+      duration_s: 6600,
+      arrival_at: "2026-12-09T16:10:00Z",
+      summary: {
+        no_travel_mi: 0,
+        severe_mi: 0,
+        high_mi: 0,
+        avg_risk: 0,
+        unknown_mi: 0,
+        worst: "LOW",
+      },
+    },
   ],
   heatmap: { id: "hm_1", status: "pending" },
 } as unknown as TripPlan;
 
+const CHECKPOINT = {
+  idx: 1,
+  mile: 25,
+  segment_mi: 25,
+  eta: "2026-12-09T14:15:00Z",
+  forecast_hour: "2026-12-09T14:00:00Z",
+  wind_mph: 10,
+  gust_mph: 15,
+  rain_in_hr: 0,
+  snow_in_hr: 0,
+  risk: "LOW",
+  reasons: [],
+};
+
 // WebGL is not available in jsdom; RouteMap has its own tests
 vi.mock("./features/analysis/RouteMap", () => ({
-  RouteMap: ({ selected }: { selected: string | null }) => (
-    <div role="region" aria-label="Route map" data-selected={selected ?? ""} />
+  RouteMap: ({
+    selected,
+    onSelect,
+  }: {
+    selected: string | null;
+    onSelect: (label: string, checkpoint?: unknown) => void;
+  }) => (
+    <div role="region" aria-label="Route map" data-selected={selected ?? ""}>
+      <button type="button" onClick={() => onSelect("B", CHECKPOINT)}>
+        Map checkpoint
+      </button>
+    </div>
   ),
 }));
 
@@ -68,10 +123,21 @@ describe("App", () => {
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(2);
     const map = screen.getByRole("region", { name: "Route map" });
     expect(map).toHaveAttribute("data-selected", "A"); // the recommended route
-    const routeB = within(sheet).getByRole("button", { name: "Route B: 107.3 mi" });
+    const routeB = within(sheet).getByRole("button", { name: "Show Route B on the map" });
     await user.click(routeB);
     expect(routeB).toHaveAttribute("aria-pressed", "true");
     expect(map).toHaveAttribute("data-selected", "B");
+    await user.click(within(sheet).getByRole("button", { name: "Route A details" }));
+    expect(within(sheet).getByRole("region", { name: "Route A details" })).toBeInTheDocument();
+    expect(map).toHaveAttribute("data-selected", "A"); // details also show it on the map
+    await user.click(within(map).getByRole("button", { name: "Map checkpoint" }));
+    expect(map).toHaveAttribute("data-selected", "B");
+    expect(within(sheet).getByRole("region", { name: "Route B · mile 25.0" })).toBeInTheDocument();
+    expect(within(sheet).queryByRole("region", { name: "Route A details" })).toBeNull(); // one panel
+    await user.click(screen.getByRole("button", { name: "Risk guide" }));
+    const guide = screen.getByRole("dialog", { name: "Weather risk guide" });
+    await user.click(within(guide).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
       JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string),
     ).toMatchObject({
