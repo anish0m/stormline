@@ -1,7 +1,7 @@
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PlannedRoute } from "../../lib/api";
 import { routesBounds } from "../../lib/routeStyle";
 import { routeLayers, type RouteRun } from "./routeLayers";
@@ -9,6 +9,15 @@ import "./RouteMap.css";
 
 /** Free vector basemap, no key (CARTO Positron). */
 export const BASEMAP_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+
+/** MapLibre 6 needs WebGL2; without it the page stays usable with a message instead. */
+function supportsWebGL2(): boolean {
+  try {
+    return !!document.createElement("canvas").getContext("webgl2");
+  } catch {
+    return false;
+  }
+}
 
 interface RouteMapProps {
   routes: PlannedRoute[];
@@ -21,13 +30,14 @@ export function RouteMap({ routes, selected, onSelect }: RouteMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
   const onSelectRef = useRef(onSelect);
+  const [supported] = useState(supportsWebGL2);
 
   useEffect(() => {
     onSelectRef.current = onSelect;
   }, [onSelect]);
 
   useEffect(() => {
-    if (!container.current) return;
+    if (!supported || !container.current) return;
     const map = new maplibregl.Map({
       container: container.current,
       style: BASEMAP_STYLE,
@@ -56,11 +66,20 @@ export function RouteMap({ routes, selected, onSelect }: RouteMapProps) {
       map.remove();
     };
     // the map is created once per plan; selection changes only restyle the layers
-  }, [routes]);
+  }, [routes, supported]);
 
   useEffect(() => {
     overlay.current?.setProps({ layers: routeLayers(routes, selected) });
   }, [routes, selected]);
 
-  return <div ref={container} className="route-map" role="region" aria-label="Route map" />;
+  return (
+    <div ref={container} className="route-map" role="region" aria-label="Route map">
+      {!supported && (
+        <p className="route-map-fallback" role="status">
+          The map needs WebGL2, which this browser does not support. The route comparison still
+          works.
+        </p>
+      )}
+    </div>
+  );
 }

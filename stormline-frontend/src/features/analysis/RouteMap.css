@@ -13,3 +13,13 @@
     height: 55vh;
   }
 }
+
+.route-map-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+}

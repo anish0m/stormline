@@ -1,0 +1,78 @@
+/* ui-template route-analysis: map card beside the "Compare routes" aside */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 20px;
+}
+.mapcard {
+  min-width: 0;
+  padding: 20px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.mapcard h2 {
+  margin: 0 0 16px;
+  font-size: 21px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+  font-size: 13px;
+}
+.legend li::before {
+  content: "● ";
+}
+.legend [data-risk="LOW"] {
+  color: var(--low);
+}
+.legend [data-risk="MODERATE"] {
+  color: var(--moderate);
+}
+.legend [data-risk="HIGH"] {
+  color: var(--high);
+}
+.legend [data-risk="SEVERE"] {
+  color: var(--severe);
+}
+.legend [data-risk="NO_TRAVEL"] {
+  color: var(--stop);
+}
+.route-picks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-picks button {
+  width: 100%;
+  padding: 10px 14px;
+  text-align: left;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.route-picks button[aria-pressed="true"] {
+  background: #f0fbf8;
+  border-color: var(--teal-dark);
+  box-shadow: inset 4px 0 var(--teal-dark);
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    padding-bottom: 80px; /* room for the docked sheet */
+  }
+  .mapcard {
+    padding: 12px;
+  }
+}

@@ -18,6 +18,13 @@ const PLAN = {
   heatmap: { id: "hm_1", status: "pending" },
 } as unknown as TripPlan;
 
+// WebGL is not available in jsdom; RouteMap has its own tests
+vi.mock("./features/analysis/RouteMap", () => ({
+  RouteMap: ({ selected }: { selected: string | null }) => (
+    <div role="region" aria-label="Route map" data-selected={selected ?? ""} />
+  ),
+}));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
@@ -59,6 +66,12 @@ describe("App", () => {
     const sheet = screen.getByRole("complementary", { name: "Compare routes" });
     expect(within(sheet).getByText(PLAN.explanation)).toBeInTheDocument();
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(2);
+    const map = screen.getByRole("region", { name: "Route map" });
+    expect(map).toHaveAttribute("data-selected", "A"); // the recommended route
+    const routeB = within(sheet).getByRole("button", { name: "Route B: 107.3 mi" });
+    await user.click(routeB);
+    expect(routeB).toHaveAttribute("aria-pressed", "true");
+    expect(map).toHaveAttribute("data-selected", "B");
     expect(
       JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string),
     ).toMatchObject({
