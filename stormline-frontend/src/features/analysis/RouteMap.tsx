@@ -1,8 +1,9 @@
+import type { Layer } from "@deck.gl/core";
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Checkpoint, PlannedRoute } from "../../lib/api";
 import { routesBounds } from "../../lib/routeStyle";
 import { checkpointLines } from "../../lib/checkpointText";
@@ -29,10 +30,12 @@ interface RouteMapProps {
   selected: string | null;
   /** a click on a route line gives its label; a click on a checkpoint also gives the checkpoint */
   onSelect: (label: string, checkpoint?: Checkpoint) => void;
+  /** the weather overlay, drawn under the routes */
+  heatmap?: Layer | null;
 }
 
 /** MapLibre basemap with deck.gl route lines in WebGL (no DOM markers). */
-export function RouteMap({ routes, selected, onSelect }: RouteMapProps) {
+export function RouteMap({ routes, selected, onSelect, heatmap = null }: RouteMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -83,9 +86,18 @@ export function RouteMap({ routes, selected, onSelect }: RouteMapProps) {
     // the map is created once per plan; selection changes only restyle the layers
   }, [routes, supported]);
 
+  // kept between renders so a heatmap frame does not rebuild the route geometry
+  const routeLayerList = useMemo(() => routeLayers(routes, selected), [routes, selected]);
+
   useEffect(() => {
-    overlay.current?.setProps({ layers: routeLayers(routes, selected) });
-  }, [routes, selected]);
+    const deck = overlay.current;
+    if (!deck) return;
+    // SR-PERF-5: time from the layer update to the next painted frame (target 50 ms or less)
+    const start = performance.now();
+    deck.setProps({ layers: [heatmap, ...routeLayerList] });
+    const frame = requestAnimationFrame(() => performance.measure("map-layers", { start }));
+    return () => cancelAnimationFrame(frame);
+  }, [heatmap, routeLayerList]);
 
   return (
     <div ref={container} className="route-map" role="region" aria-label="Route map">
