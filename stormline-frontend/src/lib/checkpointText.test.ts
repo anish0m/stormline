@@ -15,7 +15,7 @@ const CP: Checkpoint = {
   rain_in_hr: 0.1,
   snow_in_hr: 0,
   risk: "SEVERE",
-  reasons: ["Wind 38 mph with load over 40,000 lb raises HIGH to SEVERE"],
+  reasons: ["wind 38.4 mph", "load 45,000 lb > 40,000"],
 };
 
 describe("formatEta", () => {
@@ -33,8 +33,13 @@ describe("checkpointLines", () => {
       "Risk: Severe",
       "Wind 38 mph (gust 51)",
       "Rain 0.10 in/hr · Snow 0.0 in/hr",
-      CP.reasons[0],
+      "Because: wind 38.4 mph, load 45,000 lb > 40,000",
     ]);
+  });
+
+  it("leaves out reasons at LOW, where they repeat the weather", () => {
+    const lines = checkpointLines("A", { ...CP, risk: "LOW", reasons: ["wind 1.5 mph"] });
+    expect(lines.at(-1)).toBe("Rain 0.10 in/hr · Snow 0.0 in/hr");
   });
 
   it("marks missing weather as no forecast", () => {

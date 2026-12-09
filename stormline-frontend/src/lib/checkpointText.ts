@@ -23,7 +23,10 @@ export function formatEta(iso: string): string {
 const num = (value: number | null, digits: number, unit: string) =>
   value === null ? "—" : `${value.toFixed(digits)} ${unit}`;
 
-/** Plain-text lines for a checkpoint tooltip (no HTML, so nothing to escape). */
+/**
+ * Plain-text lines for a checkpoint tooltip (no HTML, so nothing to escape). The API's
+ * reasons name the factors that set the level; at LOW they only repeat the weather lines.
+ */
 export function checkpointLines(label: string, cp: Checkpoint): string[] {
   const gust = cp.gust_mph === null ? "" : ` (gust ${cp.gust_mph.toFixed(0)})`;
   return [
@@ -32,6 +35,8 @@ export function checkpointLines(label: string, cp: Checkpoint): string[] {
     `Risk: ${cp.risk ? RISK_NAME[cp.risk] : "No forecast"}`,
     `Wind ${num(cp.wind_mph, 0, "mph")}${gust}`,
     `Rain ${num(cp.rain_in_hr, 2, "in/hr")} · Snow ${num(cp.snow_in_hr, 1, "in/hr")}`,
-    ...cp.reasons,
+    ...(cp.risk && cp.risk !== "LOW" && cp.reasons.length
+      ? [`Because: ${cp.reasons.join(", ")}`]
+      : []),
   ];
 }
