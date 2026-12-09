@@ -114,6 +114,18 @@ def _hours_minutes(seconds: float) -> str:
     return f"{minutes // 60} h {minutes % 60:02d} min"
 
 
+def only_eligible(winner: RouteSummary, others: Sequence[RouteSummary]) -> str:
+    """Why the one eligible route wins: name what rules the other routes out."""
+    if not others:
+        return f"Route {winner.label}: only route found"
+    reasons = []
+    if any(s.no_travel_mi > 0 for s in others):
+        reasons.append("No Travel conditions")
+    if any(s.avg_risk is None for s in others):
+        reasons.append("missing weather")
+    return f"Route {winner.label}: only route without {' or '.join(reasons)}"
+
+
 def explain(winner: RouteSummary, runner_up: RouteSummary) -> str:
     """SR-SC-5: name the first key element that separates the two routes, with both values."""
     a, b = rank_key(winner), rank_key(runner_up)
@@ -160,7 +172,7 @@ def recommend(routes: Sequence[RouteRisk]) -> Recommendation:
 
     winner = eligible[0]
     if len(eligible) == 1:
-        explanation = f"Route {winner.label}: only route without No Travel conditions"
+        explanation = only_eligible(winner, ineligible)
     else:
         explanation = explain(winner, eligible[1])
     return Recommendation(STATUS_OK, winner.label, explanation, ranking, summaries)
