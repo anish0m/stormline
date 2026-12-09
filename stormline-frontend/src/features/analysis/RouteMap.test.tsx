@@ -16,6 +16,7 @@ vi.mock("maplibre-gl", () => ({
     maps.push(this as never);
   }),
   NavigationControl: vi.fn(),
+  setWorkerUrl: vi.fn(),
 }));
 vi.mock("@deck.gl/mapbox", () => ({
   MapboxOverlay: vi.fn(function (this: Record<string, unknown>, props: Record<string, unknown>) {

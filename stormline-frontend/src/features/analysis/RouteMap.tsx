@@ -1,11 +1,15 @@
 import { MapboxOverlay } from "@deck.gl/mapbox";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import type { PlannedRoute } from "../../lib/api";
 import { routesBounds } from "../../lib/routeStyle";
 import { routeLayers, type RouteRun } from "./routeLayers";
 import "./RouteMap.css";
+
+// Vite pre-bundles maplibre-gl without its worker file, so point MapLibre at it explicitly
+maplibregl.setWorkerUrl(workerUrl);
 
 /** Free vector basemap, no key (CARTO Positron). */
 export const BASEMAP_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
