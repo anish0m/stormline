@@ -1,0 +1,524 @@
+/* ui-template header + top section */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 76px;
+  padding: 0 max(5%, calc((100% - 1440px) / 2));
+  background: var(--navy);
+  color: var(--white);
+}
+.app-header .brand {
+  font-size: 22px;
+}
+.app-header > span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c0d5df;
+}
+.app-main {
+  max-width: 1540px;
+  margin: auto;
+  padding: 26px 4% 50px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.top h1 {
+  margin: 8px 0;
+  font-size: clamp(25px, 3vw, 39px);
+  line-height: 1.15;
+}
+.top p {
+  margin: 0 0 14px;
+}
+.muted {
+  color: var(--muted);
+}
+.crumb {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal-dark);
+  font-size: inherit;
+  cursor: pointer;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.step-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #e0f8f2;
+  color: #09634d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.top .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.top .actions button {
+  padding: 11px 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+.top .actions button.primary {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 9px;
+  background: #fff0e4;
+  color: #853c13;
+}
+
+/* ui-template route-analysis: map card beside the "Compare routes" aside */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(320px, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 20px;
+}
+.mapcard {
+  min-width: 0;
+  padding: 20px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.mapcard h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.heat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.overlay-toggle,
+.heat-variable {
+  padding: 8px 12px;
+  border-radius: 30px;
+  background: #edf7f6;
+  font-size: 12px;
+}
+.overlay-toggle input {
+  accent-color: var(--teal-dark);
+}
+/* N-4: segmented Risk / Wind / Rain / Snow switch */
+.heat-variable {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+}
+.heat-variable label {
+  position: relative;
+}
+.heat-variable input {
+  position: absolute;
+  opacity: 0;
+}
+.heat-variable span {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 30px;
+  cursor: pointer;
+}
+.heat-variable input:checked + span {
+  background: var(--teal-dark);
+  color: var(--white);
+  font-weight: 700;
+}
+.heat-variable input:focus-visible + span {
+  outline: 3px solid var(--teal-dark);
+  outline-offset: 2px;
+}
+.heat-variable:disabled {
+  opacity: 0.5;
+}
+.heat-variable:disabled span {
+  cursor: not-allowed;
+}
+.heat-status {
+  margin: 8px 0 0;
+}
+.heat-status:empty {
+  margin: 0; /* stays in the page so screen readers announce the next message */
+}
+/* E4-3 forecast slider (ui-template .forecast) */
+.forecast-slider {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 20px;
+}
+.forecast-slider .play {
+  grid-row: span 2;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--deep);
+  font-size: 14px;
+  cursor: pointer;
+}
+.forecast-slider .play:focus-visible {
+  outline: 3px solid var(--teal-dark);
+  outline-offset: 3px;
+}
+.forecast-slider label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.forecast-slider label span {
+  display: block;
+}
+.forecast-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--teal-dark);
+}
+.forecast-slider .hour-label {
+  grid-column: 2;
+  justify-self: end;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+  font-size: 13px;
+}
+.legend li::before {
+  content: "● ";
+}
+.legend [data-risk="LOW"] {
+  color: var(--low);
+}
+.legend [data-risk="MODERATE"] {
+  color: var(--moderate);
+}
+.legend [data-risk="HIGH"] {
+  color: var(--high);
+}
+.legend [data-risk="SEVERE"] {
+  color: var(--severe);
+}
+.legend [data-risk="NO_TRAVEL"] {
+  color: var(--stop);
+}
+.explanation {
+  margin: 0 0 14px;
+  font-weight: 600;
+}
+.route-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* ui-template .route card */
+.route {
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.route.selected {
+  background: #f0fbf8;
+  border-color: var(--teal-dark);
+  box-shadow: inset 4px 0 var(--teal-dark);
+}
+.route .tag {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #eaf3f2;
+  color: #09634d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.route[data-status="Recommended"] .tag {
+  background: #e0f8f2;
+}
+.route[data-status="Not advised"] .tag {
+  background: #fbe9ee;
+  color: var(--stop);
+}
+.route h3 {
+  margin: 0 0 5px;
+  font-size: 19px;
+}
+.route p {
+  margin: 6px 0 10px;
+  font-weight: 650;
+}
+.route small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.route .exposure {
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--severe);
+}
+.route .exposure.calm {
+  color: var(--low);
+}
+.route .actions {
+  display: flex;
+  gap: 10px;
+}
+.route .actions button {
+  flex: 1;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--teal);
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.route .actions button.secondary {
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+/* ui-template route-details-panel */
+.route-details {
+  position: relative;
+  margin-top: 16px;
+  padding: 20px;
+  border-top: 5px solid var(--teal-dark);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+.route-details .tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #e0f8f2;
+  color: #09634d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.route-details h3 {
+  margin: 10px 0 14px;
+  padding-right: 38px;
+  font-size: 21px;
+}
+.route-details h3:focus {
+  outline: none;
+}
+.route-details h4 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+  color: var(--navy);
+}
+.route-details p {
+  margin: 0 0 10px;
+  line-height: 1.65;
+}
+.route-details small {
+  color: var(--muted);
+}
+.route-details .close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #edf4f4;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+.metric {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.metric dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.metric dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+/* ui-template checkpoint-details-panel: tag in the checkpoint's risk colour */
+.checkpoint-details .notice {
+  margin-top: 14px;
+}
+.checkpoint-details[data-risk="LOW"] .tag {
+  color: var(--low);
+}
+.checkpoint-details[data-risk="MODERATE"] .tag {
+  background: #fdf5d9;
+  color: var(--moderate);
+}
+.checkpoint-details[data-risk="HIGH"] .tag {
+  background: #fdeadb;
+  color: var(--high);
+}
+.checkpoint-details[data-risk="SEVERE"] .tag,
+.checkpoint-details[data-risk="NO_TRAVEL"] .tag {
+  background: #fbe9ee;
+  color: var(--stop);
+}
+.checkpoint-details[data-risk="NONE"] .tag {
+  background: #edf1f4;
+  color: var(--muted);
+}
+.map-hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+/* ui-template weather-risk-guide-modal */
+.guide-scroll {
+  overflow-x: auto;
+}
+.guide {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.guide th,
+.guide td {
+  padding: 12px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.guide thead {
+  background: var(--navy);
+  color: var(--white);
+}
+.guide tbody tr:nth-child(even) {
+  background: #eaf5f5;
+}
+.guide [data-risk="LOW"] th {
+  color: var(--low);
+}
+.guide [data-risk="MODERATE"] th {
+  color: var(--moderate);
+}
+.guide [data-risk="HIGH"] th {
+  color: var(--high);
+}
+.guide [data-risk="SEVERE"] th {
+  color: var(--severe);
+}
+.guide [data-risk="NO_TRAVEL"] th {
+  color: var(--stop);
+}
+.guide-rules {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.65;
+}
+/* ui-template no-travel-warning-modal */
+.modal:has(.no-travel) .modal-body {
+  border-top: 5px solid var(--stop);
+}
+.no-travel .tag.danger {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #ffe4eb;
+  color: var(--stop);
+  font-size: 12px;
+  font-weight: 700;
+}
+.no-travel p {
+  line-height: 1.65;
+}
+.no-travel .notice.danger {
+  margin-bottom: 18px;
+  padding: 18px;
+  background: #fff0f2;
+  color: var(--stop);
+}
+.no-travel .review {
+  width: 100%;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--teal);
+  color: var(--deep);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    padding-bottom: 80px; /* room for the docked sheet */
+  }
+  .mapcard {
+    padding: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .app-header {
+    height: 60px;
+    padding: 0 4%;
+  }
+  .app-header > span {
+    display: none;
+  }
+}
