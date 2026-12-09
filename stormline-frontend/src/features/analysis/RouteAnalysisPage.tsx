@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Modal } from "../../components/Modal";
 import type { RiskLevel, TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { RouteCard } from "./RouteCard";
 import { RouteDetails } from "./RouteDetails";
+import { RiskGuide } from "./RiskGuide";
 import { tripLine } from "./tripLine";
 import { RouteMap } from "./RouteMap";
 import "./RouteAnalysisPage.css";
@@ -27,6 +29,7 @@ const LEGEND: [RiskLevel, string][] = [
 export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPageProps) {
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
   const [details, setDetails] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const detailRoute = plan.routes.find((r) => r.label === details);
 
   function showDetails(label: string) {
@@ -59,6 +62,9 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
           <div className="actions">
             <button type="button" className="primary" onClick={onEditTrip}>
               Edit trip
+            </button>
+            <button type="button" onClick={() => setGuideOpen(true)}>
+              Risk guide
             </button>
           </div>
         </div>
@@ -100,6 +106,9 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
           </BottomSheet>
         </div>
       </main>
+      <Modal open={guideOpen} title="Weather risk guide" onClose={() => setGuideOpen(false)}>
+        <RiskGuide />
+      </Modal>
     </>
   );
 }

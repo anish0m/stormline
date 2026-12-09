@@ -1,0 +1,36 @@
+/* ui-template dialog + .component (teal top border) */
+.modal {
+  width: min(560px, 94vw);
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-top: 5px solid var(--teal-dark);
+  border-radius: 16px;
+  box-shadow: 0 20px 80px #10182455;
+}
+.modal::backdrop {
+  background: #101824aa;
+}
+.modal-body {
+  padding: 24px;
+}
+.modal h2 {
+  margin: 0 0 6px;
+  padding-right: 38px;
+  font-size: 25px;
+}
+.modal h3 {
+  margin: 20px 0 6px;
+  font-size: 17px;
+  color: var(--navy);
+}
+.modal .close {
+  float: right;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #edf4f4;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}

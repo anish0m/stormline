@@ -106,6 +106,10 @@ describe("App", () => {
     await user.click(within(sheet).getByRole("button", { name: "Route A details" }));
     expect(within(sheet).getByRole("region", { name: "Route A details" })).toBeInTheDocument();
     expect(map).toHaveAttribute("data-selected", "A"); // details also show it on the map
+    await user.click(screen.getByRole("button", { name: "Risk guide" }));
+    const guide = screen.getByRole("dialog", { name: "Weather risk guide" });
+    await user.click(within(guide).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
       JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string),
     ).toMatchObject({

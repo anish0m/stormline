@@ -294,6 +294,48 @@
   font-size: 17px;
   font-weight: 700;
 }
+/* ui-template weather-risk-guide-modal */
+.guide-scroll {
+  overflow-x: auto;
+}
+.guide {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.guide th,
+.guide td {
+  padding: 12px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.guide thead {
+  background: var(--navy);
+  color: var(--white);
+}
+.guide tbody tr:nth-child(even) {
+  background: #eaf5f5;
+}
+.guide [data-risk="LOW"] th {
+  color: var(--low);
+}
+.guide [data-risk="MODERATE"] th {
+  color: var(--moderate);
+}
+.guide [data-risk="HIGH"] th {
+  color: var(--high);
+}
+.guide [data-risk="SEVERE"] th {
+  color: var(--severe);
+}
+.guide [data-risk="NO_TRAVEL"] th {
+  color: var(--stop);
+}
+.guide-rules {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.65;
+}
 
 @media (max-width: 900px) {
   .workspace {
