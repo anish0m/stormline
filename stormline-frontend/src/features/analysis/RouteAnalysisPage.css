@@ -257,6 +257,34 @@
   padding: 0;
   list-style: none;
 }
+/* wide screens: the route column matches the map card's height and scrolls inside, without a
+   scrollbar; a fade at the bottom shows while more routes are below */
+@media (min-width: 901px) {
+  .workspace > .sheet {
+    contain: size; /* the map card alone sets the row height */
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .workspace > .sheet .sheet-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .route-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .route-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .route-scroll[data-more="true"] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+  }
+}
 /* ui-template .route card */
 .route {
   padding: 16px;

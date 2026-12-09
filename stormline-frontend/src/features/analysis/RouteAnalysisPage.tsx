@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Modal } from "../../components/Modal";
 import type { Checkpoint, RiskLevel, TripPlan } from "../../lib/api";
@@ -17,6 +17,7 @@ import { tripLine } from "./tripLine";
 import { truckLayer, truckPosition } from "./truckLayer";
 import { RouteMap } from "./RouteMap";
 import { useHeatmap, type HeatmapState } from "./useHeatmap";
+import { useScrollMore } from "./useScrollMore";
 import "./RouteAnalysisPage.css";
 
 interface RouteAnalysisPageProps {
@@ -64,6 +65,8 @@ function heatStatus(
 export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPageProps) {
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
   const [panel, setPanel] = useState<Panel>(null);
+  const cardsBox = useRef<HTMLDivElement>(null);
+  const moreBelow = useScrollMore(cardsBox);
   const [guideOpen, setGuideOpen] = useState(false);
   const [warningOpen, setWarningOpen] = useState(plan.status === "no_safe_route");
   const heat = useHeatmap(plan.heatmap.id);
@@ -175,29 +178,31 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
           <BottomSheet title="Compare routes">
             <p className="muted">Ranked by weather risk first.</p>
             <p className="explanation">{plan.explanation}</p>
-            <ul className="route-cards">
-              {byRank(plan.routes).map((route) => (
-                <li key={route.label}>
-                  <RouteCard
-                    route={route}
-                    plan={plan}
-                    selected={route.label === selected}
-                    onSelect={setSelected}
-                    onDetails={showRoute}
-                  />
-                </li>
-              ))}
-            </ul>
-            {panelRoute && (
-              <RouteDetails route={panelRoute} plan={plan} onClose={() => setPanel(null)} />
-            )}
-            {panel?.kind === "checkpoint" && (
-              <CheckpointDetails
-                label={panel.label}
-                checkpoint={panel.checkpoint}
-                onClose={() => setPanel(null)}
-              />
-            )}
+            <div ref={cardsBox} className="route-scroll" data-more={moreBelow}>
+              <ul className="route-cards">
+                {byRank(plan.routes).map((route) => (
+                  <li key={route.label}>
+                    <RouteCard
+                      route={route}
+                      plan={plan}
+                      selected={route.label === selected}
+                      onSelect={setSelected}
+                      onDetails={showRoute}
+                    />
+                  </li>
+                ))}
+              </ul>
+              {panelRoute && (
+                <RouteDetails route={panelRoute} plan={plan} onClose={() => setPanel(null)} />
+              )}
+              {panel?.kind === "checkpoint" && (
+                <CheckpointDetails
+                  label={panel.label}
+                  checkpoint={panel.checkpoint}
+                  onClose={() => setPanel(null)}
+                />
+              )}
+            </div>
           </BottomSheet>
         </div>
       </main>
