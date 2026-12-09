@@ -7,7 +7,7 @@ import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { CheckpointDetails } from "./CheckpointDetails";
 import { HeatmapControls } from "./HeatmapControls";
-import { heatmapLayer } from "./heatmapLayer";
+import { heatmapLayer, peakLevel } from "./heatmapLayer";
 import { NoTravelWarning } from "./NoTravelWarning";
 import { RouteCard } from "./RouteCard";
 import { RouteDetails } from "./RouteDetails";
@@ -37,14 +37,25 @@ const LEGEND: [RiskLevel, string][] = [
   ["NO_TRAVEL", "No travel"],
 ];
 
-/** One line under the legend: loading, failure, or what a single-variable layer means. */
-function heatStatus(heat: HeatmapState, visible: boolean, variable: HeatVariable): string {
+/** One line under the legend: loading, failure, a calm corridor, or what a variable layer means. */
+function heatStatus(
+  heat: HeatmapState,
+  visible: boolean,
+  variable: HeatVariable,
+  hour: number,
+): string {
   if (!visible) return "";
   if (heat.status === "loading") return "Loading the weather overlay…";
   if (heat.status === "error") return heat.message;
-  return variable === "risk"
-    ? ""
-    : `${VARIABLE_NAME[variable]} alone, against the brief's thresholds. Risk adds the load rules.`;
+  const name = VARIABLE_NAME[variable];
+  const peak = peakLevel(heat.heatmap, variable, hour);
+  if (peak === null) return "No forecast for the corridor at this hour.";
+  const parts = [];
+  // Low cells are left clear, so say so instead of showing an empty map
+  if (peak === 0) parts.push(`${name} is Low across the corridor at this hour.`);
+  if (variable !== "risk")
+    parts.push(`${name} alone, against the brief's thresholds. Risk adds the load rules.`);
+  return parts.join(" ");
 }
 
 /** Step 02 (ui-template/route-analysis.html). */
@@ -136,7 +147,7 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
               ))}
             </ul>
             <p className="muted heat-status" role="status">
-              {heatStatus(heat, overlay, variable)}
+              {heatStatus(heat, overlay, variable, hour)}
             </p>
             <p className="muted map-hint">
               Click a checkpoint to see its weather at the truck&apos;s arrival time.

@@ -179,8 +179,14 @@ describe("App", () => {
       expect.anything(),
     );
 
+    // every cell is Low, so the map stays clear and the line says why
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Risk is Low across the corridor at this hour.",
+    );
     await user.click(screen.getByRole("radio", { name: "Wind" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Wind alone");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Wind is Low across the corridor at this hour. Wind alone",
+    );
 
     await user.click(screen.getByRole("checkbox", { name: "Weather overlay" }));
     expect(map).toHaveAttribute("data-heatmap", "hidden");
