@@ -29,6 +29,8 @@ ERROR_ALTERNATIVES_TOO_LONG = 2004
 M_PER_MI = 1609.344
 TARGET_ROUTES = 3
 LABELS = "ABC"
+# ORS snaps to a road within 350 m by default, which misses geocoded area centres (error 2010)
+ENDPOINT_SNAP_M = 5_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,9 +118,9 @@ def fetch_routes(
 ) -> list[ProviderRoute]:
     """POST one directions request (retry policy: providers.http.send_with_retry)."""
     coordinates = [list(start), *(list(p) for p in via), list(end)]
-    body: dict[str, Any] = {"coordinates": coordinates}
-    if via:
-        body["radiuses"] = [-1] * len(coordinates)  # snap via points to the nearest road
+    # origin/destination snap within ENDPOINT_SNAP_M; via points snap to the nearest road
+    radiuses = [ENDPOINT_SNAP_M, *(-1 for _ in via), ENDPOINT_SNAP_M]
+    body: dict[str, Any] = {"coordinates": coordinates, "radiuses": radiuses}
     if alternatives:
         body["alternative_routes"] = ALTERNATIVES
 

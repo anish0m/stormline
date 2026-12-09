@@ -12,6 +12,7 @@ from domain.sampling import cumulative_miles, vertex_seconds
 from providers.routing import (
     ALTERNATIVES,
     DIRECTIONS_PATH,
+    ENDPOINT_SNAP_M,
     AlternativesTooLongError,
     RoutingError,
     fetch_routes,
@@ -110,17 +111,18 @@ def test_request_body_for_alternatives() -> None:
     assert seen[0].url.path == DIRECTIONS_PATH
     assert json.loads(seen[0].content) == {
         "coordinates": [list(CHICAGO), list(JOLIET)],
+        "radiuses": [ENDPOINT_SNAP_M, ENDPOINT_SNAP_M],
         "alternative_routes": ALTERNATIVES,
     }
 
 
-def test_request_body_with_via_point_snaps_every_coordinate() -> None:
+def test_request_body_snaps_via_points_anywhere_and_endpoints_within_5_km() -> None:
     client, seen = client_for(ok("ors_long_via_left.json"))
     fetch_routes(client, CHICAGO, DENVER, via=[(-95.99, 38.2)])
     body = json.loads(seen[0].content)
     assert body == {
         "coordinates": [list(CHICAGO), [-95.99, 38.2], list(DENVER)],
-        "radiuses": [-1, -1, -1],
+        "radiuses": [ENDPOINT_SNAP_M, -1, ENDPOINT_SNAP_M],
     }
 
 
