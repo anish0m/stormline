@@ -1,0 +1,46 @@
+name: frontend
+
+on:
+  push:
+    branches: [master, integration, frontend]
+    paths: ["stormline-frontend/**", ".github/workflows/frontend.yml"]
+  pull_request:
+    paths: ["stormline-frontend/**", ".github/workflows/frontend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: stormline-frontend
+
+jobs:
+  checks:
+    name: types, lint, format, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: stormline-frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Prettier
+        run: npm run format:check
+      - name: Tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev
