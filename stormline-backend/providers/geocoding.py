@@ -25,6 +25,12 @@ US_BOUNDS = {  # contiguous US, same box as SR-IN-1
     "boundary.rect.min_lon": -124.8,
     "boundary.rect.max_lon": -66.9,
 }
+_STATES = (  # contiguous US + DC
+    "AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM "
+    "NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
+)
+STATE_CODES = frozenset(_STATES.split())
+WORDS_LIKE_STATES = frozenset({"in", "or", "me", "oh", "ok"})  # "lake in…" is not Indiana
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +53,17 @@ def make_client() -> httpx.Client:
         headers={"Authorization": settings.ORS_API_KEY},
         timeout=TIMEOUT_S,
     )
+
+
+def with_state_comma(query: str) -> str:
+    """'Cheyenne WY' -> 'Cheyenne, WY': Pelias reads a bare trailing state code as a street
+    type ('WY' = 'Way'), so the comma marks it as the state."""
+    words = query.split()
+    last = words[-1] if words else ""
+    is_state = last.upper() in STATE_CODES and last not in WORDS_LIKE_STATES
+    if len(words) > 1 and is_state and not words[-2].endswith(","):
+        words[-2] += ","
+    return " ".join(words)
 
 
 def normalise(query: str) -> str:
@@ -76,12 +93,13 @@ def parse_suggestions(payload: Any) -> list[Suggestion]:
 
 def search(client: httpx.Client, query: str) -> list[Suggestion]:
     """Autocomplete a free-text place in the contiguous US, served from cache when possible."""
-    key = cache_key(query)
+    text = with_state_comma(query)
+    key = cache_key(text)
     cached = cache.get(key)
     if cached is not None:
         return [Suggestion(**item) for item in cached]
     params: dict[str, str | int | float] = {
-        "text": " ".join(query.split()),
+        "text": text,
         "boundary.country": "USA",
         "size": MAX_RESULTS,
         **US_BOUNDS,

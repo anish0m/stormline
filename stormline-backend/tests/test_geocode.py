@@ -19,6 +19,7 @@ from providers.geocoding import (
     make_client,
     parse_suggestions,
     search,
+    with_state_comma,
 )
 
 DENVER = (-104.985798, 39.740959)
@@ -108,12 +109,29 @@ def test_search_sends_us_bounded_query_and_caches_by_normalised_text():
     request = pelias.seen[0]
     assert request.url.path == AUTOCOMPLETE_PATH
     params = request.url.params
-    assert params["text"] == "Denver CO"
+    assert params["text"] == "Denver, CO"
     assert params["boundary.country"] == "USA"
     assert params["size"] == str(MAX_RESULTS)
     assert (params["boundary.rect.min_lat"], params["boundary.rect.max_lon"]) == ("24.4", "-66.9")
-    assert cache.get(cache_key("DENVER co")) is not None
+    assert cache.get(cache_key("DENVER, co")) is not None
     assert cache_key("Denver CO").startswith("geo:") and " " not in cache_key("Denver CO")
+
+
+@pytest.mark.parametrize(
+    ("query", "text"),
+    [
+        ("Cheyenne WY", "Cheyenne, WY"),  # without the comma Pelias reads "WY" as "Way"
+        ("oklahoma city ok", "oklahoma city ok"),  # lowercase "ok" may be a word
+        ("Oklahoma City OK", "Oklahoma City, OK"),
+        ("Cheyenne, WY", "Cheyenne, WY"),
+        ("Lake in", "Lake in"),
+        ("Main St", "Main St"),
+        ("WY", "WY"),
+        ("  ", ""),
+    ],
+)
+def test_trailing_state_code_gets_a_comma(query: str, text: str) -> None:
+    assert with_state_comma(query) == text
 
 
 def test_search_retries_once_on_gateway_error_and_network_error():
