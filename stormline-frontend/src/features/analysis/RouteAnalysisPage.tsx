@@ -2,6 +2,8 @@ import { useState } from "react";
 import { BottomSheet } from "../../components/BottomSheet";
 import type { RiskLevel, TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
+import { byRank } from "../../lib/routeSummary";
+import { RouteCard } from "./RouteCard";
 import { RouteMap } from "./RouteMap";
 import "./RouteAnalysisPage.css";
 
@@ -19,7 +21,7 @@ const LEGEND: [RiskLevel, string][] = [
   ["NO_TRAVEL", "No travel"],
 ];
 
-/** Step 02 (ui-template/route-analysis.html). Route cards arrive in E3-4. */
+/** Step 02 (ui-template/route-analysis.html). */
 export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPageProps) {
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
   return (
@@ -49,17 +51,17 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
             </ul>
           </section>
           <BottomSheet title="Compare routes">
-            <p>{plan.explanation}</p>
-            <ul className="route-picks">
-              {plan.routes.map((route) => (
+            <p className="muted">Ranked by weather risk first.</p>
+            <p className="explanation">{plan.explanation}</p>
+            <ul className="route-cards">
+              {byRank(plan.routes).map((route) => (
                 <li key={route.label}>
-                  <button
-                    type="button"
-                    aria-pressed={route.label === selected}
-                    onClick={() => setSelected(route.label)}
-                  >
-                    Route {route.label}: {route.distance_mi} mi
-                  </button>
+                  <RouteCard
+                    route={route}
+                    plan={plan}
+                    selected={route.label === selected}
+                    onSelect={setSelected}
+                  />
                 </li>
               ))}
             </ul>

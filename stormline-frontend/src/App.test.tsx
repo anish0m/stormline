@@ -12,8 +12,38 @@ const PLAN = {
   recommended: "A",
   explanation: "Route A: average risk 0.00 vs 0.15 on Route B",
   routes: [
-    { label: "A", distance_mi: 100.7 },
-    { label: "B", distance_mi: 107.3 },
+    {
+      label: "A",
+      rank: 1,
+      eligible: true,
+      distance_mi: 100.7,
+      duration_s: 6000,
+      arrival_at: "2026-12-09T16:00:00Z",
+      summary: {
+        no_travel_mi: 0,
+        severe_mi: 0,
+        high_mi: 0,
+        avg_risk: 0,
+        unknown_mi: 0,
+        worst: "LOW",
+      },
+    },
+    {
+      label: "B",
+      rank: 2,
+      eligible: true,
+      distance_mi: 107.3,
+      duration_s: 6600,
+      arrival_at: "2026-12-09T16:10:00Z",
+      summary: {
+        no_travel_mi: 0,
+        severe_mi: 0,
+        high_mi: 0,
+        avg_risk: 0,
+        unknown_mi: 0,
+        worst: "LOW",
+      },
+    },
   ],
   heatmap: { id: "hm_1", status: "pending" },
 } as unknown as TripPlan;
@@ -68,7 +98,7 @@ describe("App", () => {
     expect(within(sheet).getAllByRole("listitem")).toHaveLength(2);
     const map = screen.getByRole("region", { name: "Route map" });
     expect(map).toHaveAttribute("data-selected", "A"); // the recommended route
-    const routeB = within(sheet).getByRole("button", { name: "Route B: 107.3 mi" });
+    const routeB = within(sheet).getByRole("button", { name: "Show Route B on the map" });
     await user.click(routeB);
     expect(routeB).toHaveAttribute("aria-pressed", "true");
     expect(map).toHaveAttribute("data-selected", "B");
