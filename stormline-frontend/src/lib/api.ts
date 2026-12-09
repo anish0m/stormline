@@ -64,3 +64,59 @@ export async function geocode(query: string, signal?: AbortSignal): Promise<Plac
   );
   return results;
 }
+
+// --- POST /api/trips/plan (SRS 3.3.2) ---
+
+export type RiskLevel = "LOW" | "MODERATE" | "HIGH" | "SEVERE" | "NO_TRAVEL";
+
+export interface Checkpoint {
+  idx: number;
+  mile: number;
+  lat: number;
+  lon: number;
+  segment_mi: number;
+  eta: string;
+  forecast_hour: string;
+  wind_mph: number | null;
+  gust_mph: number | null;
+  rain_in_hr: number | null;
+  snow_in_hr: number | null;
+  risk: RiskLevel | null; // null = no forecast for that hour
+  reasons: string[];
+}
+
+export interface RouteSummary {
+  no_travel_mi: number;
+  severe_mi: number;
+  high_mi: number;
+  avg_risk: number | null;
+  unknown_mi: number;
+  worst: RiskLevel | null;
+}
+
+export interface PlannedRoute {
+  label: string;
+  synthetic: boolean;
+  eligible: boolean;
+  rank: number;
+  geometry: { type: "LineString"; coordinates: [number, number][] }; // [lon, lat]
+  cum_s: number[];
+  distance_mi: number;
+  duration_s: number;
+  arrival_at: string;
+  summary: RouteSummary;
+  checkpoints: Checkpoint[];
+}
+
+export interface TripPlan {
+  plan_id: string;
+  status: "ok" | "no_safe_route";
+  recommended: string | null;
+  explanation: string;
+  routes: PlannedRoute[];
+  heatmap: { id: string; status: "pending" };
+}
+
+export function planTrip(trip: TripRequest, signal?: AbortSignal): Promise<TripPlan> {
+  return request<TripPlan>("/trips/plan", { method: "POST", body: JSON.stringify(trip), signal });
+}
