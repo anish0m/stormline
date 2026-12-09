@@ -40,3 +40,7 @@ export function checkpointLines(label: string, cp: Checkpoint): string[] {
       : []),
   ];
 }
+
+/** The details modal's title for a checkpoint: "Route B · mile 50.0". */
+export const checkpointTitle = (label: string, cp: Checkpoint) =>
+  `Route ${label} · mile ${cp.mile.toFixed(1)}`;

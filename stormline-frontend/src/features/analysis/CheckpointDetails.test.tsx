@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Checkpoint } from "../../lib/api";
 import { CheckpointDetails } from "./CheckpointDetails";
 
@@ -22,33 +21,23 @@ const CP: Checkpoint = {
 
 describe("CheckpointDetails", () => {
   it("shows the weather at the ETA and why the level was set", () => {
-    render(<CheckpointDetails label="B" checkpoint={CP} onClose={() => {}} />);
-    const panel = screen.getByRole("region", { name: "Route B · mile 50.0" });
+    const { container } = render(<CheckpointDetails checkpoint={CP} />);
+    const panel = container.firstElementChild as HTMLElement;
+    expect(panel).toHaveAttribute("data-risk", "SEVERE");
     expect(panel).toHaveTextContent("Severe");
     expect(panel).toHaveTextContent("Wind38 mph");
     expect(panel).toHaveTextContent("Gust (info)51 mph");
     expect(panel).toHaveTextContent("Rain0.10 in/hr");
     expect(panel).toHaveTextContent("Set by wind 38.4 mph, load 45,000 lb > 40,000.");
     expect(panel).toHaveTextContent("Covers 25.0 mi");
-    expect(screen.getByRole("heading", { name: "Route B · mile 50.0" })).toHaveFocus();
   });
 
-  it("explains Low and missing forecasts, and closes", async () => {
-    const onClose = vi.fn();
-    const { rerender } = render(
-      <CheckpointDetails label="A" checkpoint={{ ...CP, risk: "LOW" }} onClose={onClose} />,
-    );
+  it("explains Low and missing forecasts", () => {
+    const { rerender } = render(<CheckpointDetails checkpoint={{ ...CP, risk: "LOW" }} />);
     expect(screen.getByText(/below the Moderate thresholds/)).toBeInTheDocument();
-    rerender(
-      <CheckpointDetails
-        label="A"
-        checkpoint={{ ...CP, risk: null, wind_mph: null, reasons: [] }}
-        onClose={onClose}
-      />,
-    );
+    rerender(<CheckpointDetails checkpoint={{ ...CP, risk: null, wind_mph: null, reasons: [] }} />);
     expect(screen.getByText(/No forecast for this hour/)).toBeInTheDocument();
+    expect(screen.getByText("No forecast", { selector: ".tag" })).toBeInTheDocument();
     expect(screen.getByText("Wind").nextSibling).toHaveTextContent("—");
-    await userEvent.click(screen.getByRole("button", { name: "Close checkpoint details" }));
-    expect(onClose).toHaveBeenCalled();
   });
 });

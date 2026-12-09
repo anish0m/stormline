@@ -16,7 +16,7 @@ function Host({ start = null }: { start?: Place | null }) {
       <PlaceInput id="o" label="Origin" placeholder="" value={place} onChange={setPlace} />
       <output>{place?.label ?? "none"}</output>
       <button type="button" onClick={() => setPlace(DENVER_2)}>
-        preset
+        set from outside
       </button>
     </>
   );
@@ -103,7 +103,7 @@ describe("PlaceInput", () => {
   it("shows a place set from outside", async () => {
     const user = userEvent.setup();
     render(<Host />);
-    await user.click(screen.getByRole("button", { name: "preset" }));
+    await user.click(screen.getByRole("button", { name: "set from outside" }));
     expect(screen.getByRole("combobox")).toHaveValue(DENVER_2.label);
   });
 

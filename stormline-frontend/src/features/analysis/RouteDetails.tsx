@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import type { PlannedRoute, TripPlan } from "../../lib/api";
 import { formatEta, RISK_NAME } from "../../lib/checkpointText";
 import { formatDuration, routeStatus } from "../../lib/routeSummary";
@@ -6,16 +5,15 @@ import { formatDuration, routeStatus } from "../../lib/routeSummary";
 interface RouteDetailsProps {
   route: PlannedRoute;
   plan: TripPlan;
-  onClose: () => void;
 }
 
 const mi = (value: number) => `${value.toFixed(1)} mi`;
 
-/** ui-template route-details-panel: every summary number for one route, plus the reasoning. */
-export function RouteDetails({ route, plan, onClose }: RouteDetailsProps) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), [route.label]);
-
+/**
+ * ui-template route-details-panel, shown in a modal (title "Route X details"):
+ * every summary number for one route, plus the reasoning.
+ */
+export function RouteDetails({ route, plan }: RouteDetailsProps) {
   const s = route.summary;
   const metrics: [string, string][] = [
     ["Distance", mi(route.distance_mi)],
@@ -30,14 +28,8 @@ export function RouteDetails({ route, plan, onClose }: RouteDetailsProps) {
     ["Checkpoints", String(route.checkpoints.length)],
   ];
   return (
-    <section className="route-details" aria-labelledby="route-details-title">
-      <button type="button" className="close" aria-label="Close route details" onClick={onClose}>
-        ×
-      </button>
+    <div className="route-details">
       <span className="tag">{routeStatus(route, plan)}</span>
-      <h3 id="route-details-title" ref={heading} tabIndex={-1}>
-        Route {route.label} details
-      </h3>
       <dl className="metrics">
         {metrics.map(([name, value]) => (
           <div key={name} className="metric">
@@ -46,11 +38,11 @@ export function RouteDetails({ route, plan, onClose }: RouteDetailsProps) {
           </div>
         ))}
       </dl>
-      <h4>Recommendation reasoning</h4>
+      <h3>Recommendation reasoning</h3>
       <p>{plan.explanation}</p>
       {route.synthetic && (
         <small>Alternative built through a detour waypoint, since the trip is over 100 km.</small>
       )}
-    </section>
+    </div>
   );
 }

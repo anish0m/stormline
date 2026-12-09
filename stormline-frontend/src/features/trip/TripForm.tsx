@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { IntervalMi, TripRequest } from "../../lib/api";
 import { PlaceInput } from "./PlaceInput";
-import { PRESETS } from "./presets";
 import {
   INTERVALS,
   MAX_LOAD_LB,
@@ -50,25 +49,6 @@ export function TripForm({
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-busy={busy}>
-      <div className="presets" role="group" aria-label="Example trips">
-        <span>Try an example:</span>
-        {PRESETS.map((preset) => (
-          <button
-            key={preset.name}
-            type="button"
-            className="preset"
-            onClick={() =>
-              update({
-                origin: preset.origin,
-                destination: preset.destination,
-                load: preset.load,
-              })
-            }
-          >
-            {preset.name}
-          </button>
-        ))}
-      </div>
       <PlaceInput
         id="origin"
         label="Origin"

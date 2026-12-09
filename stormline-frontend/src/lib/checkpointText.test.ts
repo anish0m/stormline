@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Checkpoint } from "./api";
-import { checkpointLines, formatEta } from "./checkpointText";
+import { checkpointLines, checkpointTitle, formatEta } from "./checkpointText";
 
 const CP: Checkpoint = {
   idx: 2,
@@ -53,5 +53,11 @@ describe("checkpointLines", () => {
       reasons: [],
     });
     expect(lines.slice(2)).toEqual(["Risk: No forecast", "Wind —", "Rain — · Snow —"]);
+  });
+});
+
+describe("checkpointTitle", () => {
+  it("names the route and the mile", () => {
+    expect(checkpointTitle("B", { mile: 50 } as Checkpoint)).toBe("Route B · mile 50.0");
   });
 });

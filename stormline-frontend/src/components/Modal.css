@@ -11,6 +11,11 @@
 .modal::backdrop {
   background: #101824aa;
 }
+/* a modal keeps the page behind it still; the gutter stops a sideways jump */
+html:has(dialog.modal[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
 .modal-body {
   padding: 24px;
 }
