@@ -1,3 +1,4 @@
+import type { Layer } from "@deck.gl/core";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlannedRoute } from "../../lib/api";
@@ -107,5 +108,34 @@ describe("RouteMap", () => {
 
     unmount();
     expect(maps[0].remove).toHaveBeenCalled();
+  });
+
+  it("draws the heatmap under the routes and the truck on top without rebuilding the routes", () => {
+    stubWebGL2(true);
+    const heat = (hour: number) => ({ id: "heatmap", hour }) as unknown as Layer;
+    const truck = { id: "truck" } as unknown as Layer;
+    const { rerender } = render(
+      <RouteMap routes={ROUTES} selected="A" onSelect={() => {}} heatmap={heat(0)} truck={truck} />,
+    );
+    const [overlay] = overlays;
+    const layersAt = (call: number) =>
+      (overlay.setProps.mock.calls[call][0] as { layers: unknown[] }).layers;
+    expect(layersAt(0)[0]).toEqual(heat(0));
+    expect(layersAt(0).map((l) => (l as { id: string }).id)).toEqual([
+      "heatmap",
+      "route-casing",
+      "route-lines",
+      "checkpoints",
+      "truck",
+    ]);
+
+    rerender(
+      <RouteMap routes={ROUTES} selected="A" onSelect={() => {}} heatmap={heat(1)} truck={truck} />,
+    );
+    expect(layersAt(1)[0]).toEqual(heat(1));
+    // same route layer objects, so deck.gl keeps their geometry
+    layersAt(1)
+      .slice(1)
+      .forEach((layer, i) => expect(layer).toBe(layersAt(0)[i + 1]));
   });
 });
