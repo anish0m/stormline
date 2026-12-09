@@ -38,6 +38,18 @@ DEBUG = env_bool("DJANGO_DEBUG", False)
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# Render sets this to the service's own hostname (e.g. stormline-api.onrender.com)
+if _render_host := os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(_render_host)
+
+# Production (DEBUG off) runs behind the host's HTTPS proxy, which also redirects HTTP to HTTPS.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+    SILENCED_SYSTEM_CHECKS = ["security.W008"]  # the proxy does the HTTPS redirect
+
 
 # Application definition
 
