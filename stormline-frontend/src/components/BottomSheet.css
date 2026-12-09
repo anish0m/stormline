@@ -1,0 +1,64 @@
+/* N-7 bottom sheet: a plain card on desktop, a docked sheet on phones. */
+.sheet {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.sheet-handle {
+  display: none;
+}
+.sheet-body {
+  padding: 20px;
+}
+
+@media (max-width: 900px) {
+  .sheet {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -10px 40px #10182433;
+    transform: translateY(calc(100% - 64px));
+    transition: transform 0.25s ease;
+  }
+  .sheet[data-open="true"] {
+    transform: translateY(0);
+  }
+  .sheet-handle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 16px;
+    border: 0;
+    background: var(--white);
+    color: var(--navy);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sheet-grip {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .sheet-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
+}

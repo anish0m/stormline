@@ -1,0 +1,17 @@
+/* full-page status: the lazy-load fallback and the error message */
+.app-loading {
+  max-width: 520px;
+  margin: 15vh auto;
+  padding: 0 5%;
+  text-align: center;
+  color: var(--deep);
+}
+.app-loading button {
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--teal);
+  color: var(--deep);
+  font-weight: 700;
+  cursor: pointer;
+}
