@@ -192,8 +192,9 @@ def test_boundary_values_are_accepted(providers, changes):
 
 def test_plan_response_contract(providers):
     body = post(trip()).json()
-    assert set(body) == {"plan_id", "status", "recommended", "explanation", "routes"}
+    assert set(body) == {"plan_id", "status", "recommended", "explanation", "routes", "heatmap"}
     assert body["plan_id"].startswith("pl_")
+    assert body["heatmap"] == {"id": "hm_" + body["plan_id"][3:], "status": "pending"}
     assert body["status"] == "ok"
     assert [r["label"] for r in body["routes"]] == ["A", "B", "C"]
     assert sorted(r["rank"] for r in body["routes"]) == [1, 2, 3]
