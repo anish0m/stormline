@@ -180,6 +180,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "plan": os.environ.get("PLAN_RATE_LIMIT", "20/min"),
         "geocode": os.environ.get("GEOCODE_RATE_LIMIT", "60/min"),
+        # The client polls a heatmap every 1 s for up to 30 s (SR-HM-5).
+        "heatmap": os.environ.get("HEATMAP_RATE_LIMIT", "120/min"),
     },
     # Every error body is {code, message, detail?} (SRS 3.3.2).
     "EXCEPTION_HANDLER": "api.exceptions.exception_handler",

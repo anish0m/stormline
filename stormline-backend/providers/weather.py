@@ -94,16 +94,26 @@ def make_client() -> httpx.Client:
     return httpx.Client(base_url=settings.OPEN_METEO_BASE_URL, timeout=TIMEOUT_S)
 
 
-def fetch_batch(client: httpx.Client, points: Sequence[GridPoint]) -> list[Forecast]:
+def _window(start: datetime | None) -> dict[str, Any]:
+    """The next 49 hours from now, or the 49 hours from start (a whole UTC hour)."""
+    if start is None:
+        return {"forecast_hours": FORECAST_HOURS}
+    end = start + _HOUR * (FORECAST_HOURS - 1)
+    return {"start_hour": f"{start:%Y-%m-%dT%H:%M}", "end_hour": f"{end:%Y-%m-%dT%H:%M}"}
+
+
+def fetch_batch(
+    client: httpx.Client, points: Sequence[GridPoint], *, start: datetime | None = None
+) -> list[Forecast]:
     """GET one multi-location forecast; results come back in request order."""
     params = {
-        "latitude": ",".join(f"{lat:.1f}" for _, lat in points),
-        "longitude": ",".join(f"{lon:.1f}" for lon, _ in points),
+        "latitude": ",".join(str(round(lat, 2)) for _, lat in points),
+        "longitude": ",".join(str(round(lon, 2)) for lon, _ in points),
         "hourly": ",".join(HOURLY),
         "wind_speed_unit": "mph",
         "precipitation_unit": "inch",
-        "forecast_hours": FORECAST_HOURS,
         "timezone": "GMT",
+        **_window(start),
     }
     response = send_with_retry(
         client, "GET", FORECAST_PATH, name="Open-Meteo", error=WeatherError, params=params
@@ -157,3 +167,16 @@ def lookup(
 ) -> HourlyWeather | None:
     """SR-WX-2/4: values at the checkpoint's forecast hour, or None = no_forecast."""
     return forecasts.get(snap(lon, lat), {}).get(forecast_hour(eta))
+
+
+def fetch_series(
+    client: httpx.Client, points: Sequence[GridPoint], start: datetime
+) -> list[list[HourlyWeather | None]]:
+    """SR-HM-3: 49 hourly values from start's forecast hour for each heatmap cell, in order.
+
+    The heatmap grid is capped so that all cells fit in one request (amendment A4).
+    """
+    first = forecast_hour(start)
+    hours = [first + _HOUR * h for h in range(FORECAST_HOURS)]
+    forecasts = fetch_batch(client, points, start=first)
+    return [[forecast.get(hour) for hour in hours] for forecast in forecasts]
