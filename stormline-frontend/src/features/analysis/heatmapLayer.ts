@@ -1,26 +1,51 @@
 import { COORDINATE_SYSTEM } from "@deck.gl/core";
 import { BitmapLayer } from "@deck.gl/layers";
-import type { RiskLevel } from "../../lib/api";
 import { NO_DATA, type Heatmap, type HeatVariable } from "../../lib/heatmap";
 import { RISK_RGB } from "../../lib/routeStyle";
 
 export type Rgba = [number, number, number, number];
 
-const LEVELS: RiskLevel[] = ["LOW", "MODERATE", "HIGH", "SEVERE", "NO_TRAVEL"];
-// ui-template: calm areas show the map; riskier weather shows as soft colour (about 0.6 opacity)
-const ALPHA = [0, 140, 160, 175, 190];
-const COLORS: Rgba[] = LEVELS.map((level, i) => [...RISK_RGB[level], ALPHA[i]]);
-const TRANSPARENT: Rgba = [0, 0, 0, 0];
+/**
+ * Colour ramp over the risk value 0..4, like a classic heatmap: Low stays clear, then
+ * Moderate yellow, High orange, Severe red and No Travel maroon, each more opaque.
+ */
+const RAMP: [number, Rgba][] = [
+  [0.3, [...RISK_RGB.MODERATE, 0]],
+  [1, [...RISK_RGB.MODERATE, 120]],
+  [2, [...RISK_RGB.HIGH, 160]],
+  [3, [...RISK_RGB.SEVERE, 185]],
+  [4, [...RISK_RGB.NO_TRAVEL, 210]],
+];
+const LUT_SIZE = 256;
+const LUT: Rgba[] = Array.from({ length: LUT_SIZE }, (_, i) => rampColor((i / (LUT_SIZE - 1)) * 4));
 
-/** Fill colour for a level 0..4; Low and cells without a forecast stay clear. */
-export function heatColor(level: number): Rgba {
-  return level === NO_DATA ? TRANSPARENT : (COLORS[level] ?? TRANSPARENT);
+function rampColor(value: number): Rgba {
+  if (value <= RAMP[0][0]) return [0, 0, 0, 0];
+  for (let i = 1; i < RAMP.length; i++) {
+    const [to, high] = RAMP[i];
+    if (value <= to) {
+      const [from, low] = RAMP[i - 1];
+      const t = (value - from) / (to - from);
+      return low.map((c, k) => Math.round(c + (high[k] - c) * t)) as Rgba;
+    }
+  }
+  return RAMP[RAMP.length - 1][1];
 }
 
-/** Clear cells around the grid, so the blur fades out at the corridor edge. */
-const PAD = 1;
-/** Pixels per cell in the painted image. */
-const PX_PER_CELL = 16;
+/** Colour of a risk value 0..4 (fractions in between blend); Low is clear. */
+export function heatColor(value: number): Rgba {
+  const i = Math.round((Math.min(Math.max(value, 0), 4) / 4) * (LUT_SIZE - 1));
+  return LUT[i];
+}
+
+/** Each cell holds its level out to half a cell, so neighbours join into one area... */
+export const CORE = 0.5;
+/** ...then fades by this many levels per cell. */
+export const FALLOFF = 1.2;
+/** Clear cells around the grid: a No Travel cell fades out within CORE + 4 / FALLOFF cells. */
+const PAD = Math.ceil(CORE + 4 / FALLOFF);
+/** Image pixels per cell; the GPU smooths further when the map zooms in. */
+export const PX_PER_CELL = 8;
 
 export interface HeatGrid {
   cols: number;
@@ -57,18 +82,75 @@ export function heatGrid(heatmap: Heatmap): HeatGrid {
   return grid;
 }
 
-/** One RGBA pixel per cell for this variable and hour, north row first (image order). */
-export function heatPixels(heatmap: Heatmap, variable: HeatVariable, hour: number) {
-  const { cols, rows, width, height } = heatGrid(heatmap);
+/**
+ * SR-HM-6 frame, pure math: every cell above Low stamps a disc that keeps its own level out
+ * to CORE and then fades by FALLOFF per cell; where cones meet the higher value wins. So a
+ * storm keeps its deep core and fades out smoothly, like a classic heatmap. Each pixel is
+ * then coloured from the ramp. A few milliseconds for a 300-cell grid.
+ */
+export function heatImage(heatmap: Heatmap, variable: HeatVariable, hour: number) {
+  const { cols, rows, width: cw, height: ch } = heatGrid(heatmap);
+  const width = cw * PX_PER_CELL;
+  const height = ch * PX_PER_CELL;
+  const value = new Float32Array(width * height);
   const levels = heatmap.levels[variable];
   const offset = clampHour(heatmap, hour) * heatmap.cells.length;
-  const pixels = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < heatmap.cells.length; i++) {
-    const x = PAD + (i % cols);
-    const y = PAD + (rows - 1 - Math.floor(i / cols));
-    pixels.set(heatColor(levels[offset + i]), (y * width + x) * 4);
+    const level = levels[offset + i];
+    if (level === NO_DATA || level === 0) continue;
+    // the cell centre in image pixels; the north row is at the top
+    const cx = (PAD + (i % cols) + 0.5) * PX_PER_CELL;
+    const cy = (PAD + rows - 1 - Math.floor(i / cols) + 0.5) * PX_PER_CELL;
+    const reach = (CORE + level / FALLOFF) * PX_PER_CELL;
+    const x0 = Math.max(0, Math.floor(cx - reach));
+    const x1 = Math.min(width - 1, Math.ceil(cx + reach));
+    const y0 = Math.max(0, Math.floor(cy - reach));
+    const y1 = Math.min(height - 1, Math.ceil(cy + reach));
+    for (let py = y0; py <= y1; py++) {
+      for (let px = x0; px <= x1; px++) {
+        const d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / PX_PER_CELL;
+        const v = level - FALLOFF * Math.max(0, d - CORE);
+        const k = py * width + px;
+        if (v > value[k]) value[k] = v;
+      }
+    }
   }
-  return pixels;
+  // two box passes (about a Gaussian of half a cell) round off where the discs meet
+  const blurred = boxBlur(boxBlur(value, width, height), width, height);
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let k = 0; k < blurred.length; k++) data.set(heatColor(blurred[k]), k * 4);
+  return { data, width, height };
+}
+
+const BLUR = PX_PER_CELL / 2;
+
+/** One box pass of radius BLUR along a line of n values (running sum: O(n)). */
+function blurLine(
+  src: Float32Array,
+  dst: Float32Array,
+  start: number,
+  step: number,
+  n: number,
+): void {
+  const span = 2 * BLUR + 1;
+  let sum = 0;
+  for (let i = 0; i <= Math.min(BLUR, n - 1); i++) sum += src[start + i * step];
+  for (let i = 0; i < n; i++) {
+    dst[start + i * step] = sum / span; // pixels beyond the edge count as clear
+    const enter = i + BLUR + 1;
+    const leave = i - BLUR;
+    if (enter < n) sum += src[start + enter * step];
+    if (leave >= 0) sum -= src[start + leave * step];
+  }
+}
+
+/** Separable box blur of radius BLUR pixels, rows then columns. */
+function boxBlur(src: Float32Array, width: number, height: number): Float32Array {
+  const tmp = new Float32Array(src.length);
+  const out = new Float32Array(src.length);
+  for (let y = 0; y < height; y++) blurLine(src, tmp, y * width, 1, width);
+  for (let x = 0; x < width; x++) blurLine(tmp, out, x, width, height);
+  return out;
 }
 
 /** The highest level any cell reaches at this hour, or null when no cell has a forecast. */
@@ -87,26 +169,6 @@ function clampHour(heatmap: Heatmap, hour: number): number {
 }
 
 /**
- * Scale the cell pixels up with smoothing and a blur, so each cell becomes a soft blob like
- * the template's radial gradients. Needs OffscreenCanvas (absent in jsdom: no image there).
- */
-function paint(grid: HeatGrid, pixels: Uint8ClampedArray<ArrayBuffer>): ImageData | null {
-  if (typeof OffscreenCanvas === "undefined") return null;
-  const small = new OffscreenCanvas(grid.width, grid.height);
-  const big = new OffscreenCanvas(grid.width * PX_PER_CELL, grid.height * PX_PER_CELL);
-  const smallCtx = small.getContext("2d");
-  const ctx = big.getContext("2d", { willReadFrequently: true });
-  if (!smallCtx || !ctx) return null;
-  smallCtx.putImageData(new ImageData(pixels, grid.width, grid.height), 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  // half a cell: soft edges, while a lone No Travel cell still keeps its colour
-  ctx.filter = `blur(${PX_PER_CELL * 0.5}px)`;
-  ctx.drawImage(small, 0, 0, big.width, big.height);
-  return ctx.getImageData(0, 0, big.width, big.height);
-}
-
-/**
  * SR-HM-6: the decoded levels are only looked up and repainted into one small image per
  * frame; no request and no geometry is rebuilt. The image is placed in lon/lat, so its rows
  * line up with the grid latitudes on the Mercator map.
@@ -118,9 +180,14 @@ export function heatmapLayer(
   visible = true,
 ) {
   const grid = heatGrid(heatmap);
+  let image: ImageData | null = null;
+  if (visible && typeof ImageData !== "undefined") {
+    const { data, width, height } = heatImage(heatmap, variable, hour);
+    image = new ImageData(data, width, height);
+  }
   return new BitmapLayer({
     id: "heatmap",
-    image: visible ? paint(grid, heatPixels(heatmap, variable, hour)) : null,
+    image,
     bounds: grid.bounds,
     visible,
     _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
