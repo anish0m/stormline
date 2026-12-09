@@ -23,3 +23,18 @@
   text-align: center;
   color: var(--muted);
 }
+
+/* deck.gl tooltip for checkpoints (deck sets position; we style it) */
+.deck-tooltip.map-tooltip {
+  max-width: 260px;
+  padding: 8px 10px !important;
+  border-radius: 8px;
+  background: var(--deep) !important;
+  color: var(--white) !important;
+  font:
+    12px/1.45 Inter,
+    system-ui,
+    sans-serif !important;
+  white-space: pre-line;
+  box-shadow: 0 6px 20px #10182444;
+}

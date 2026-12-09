@@ -1,5 +1,5 @@
-import { PathLayer } from "@deck.gl/layers";
-import type { PlannedRoute, RiskLevel } from "../../lib/api";
+import { PathLayer, ScatterplotLayer } from "@deck.gl/layers";
+import type { Checkpoint, PlannedRoute, RiskLevel } from "../../lib/api";
 import { riskRgb, riskSegments, type LonLat } from "../../lib/routeStyle";
 
 export interface RouteRun {
@@ -19,6 +19,24 @@ export function routeRuns(routes: PlannedRoute[], selected: string | null): Rout
     })),
   );
   return [...runs.filter((r) => !r.selected), ...runs.filter((r) => r.selected)];
+}
+
+export interface CheckpointDot {
+  label: string;
+  checkpoint: Checkpoint;
+  selected: boolean;
+}
+
+/** Every route's checkpoints; the selected route's last so they draw on top. */
+export function checkpointDots(routes: PlannedRoute[], selected: string | null): CheckpointDot[] {
+  const dots = routes.flatMap((route) =>
+    route.checkpoints.map((checkpoint) => ({
+      label: route.label,
+      checkpoint,
+      selected: route.label === selected,
+    })),
+  );
+  return [...dots.filter((d) => !d.selected), ...dots.filter((d) => d.selected)];
 }
 
 /** N-1: risk-coloured route lines on a white casing; other routes are thinner and faded. */
@@ -48,6 +66,22 @@ export function routeLayers(routes: PlannedRoute[], selected: string | null) {
       highlightColor: [16, 24, 36, 60],
       getColor: (run) => [...riskRgb(run.risk), run.selected ? 255 : 130],
       getWidth: width,
+    }),
+    new ScatterplotLayer<CheckpointDot>({
+      id: "checkpoints",
+      data: checkpointDots(routes, selected),
+      getPosition: (dot) => [dot.checkpoint.lon, dot.checkpoint.lat],
+      getRadius: (dot) => (dot.selected ? 6 : 4),
+      getFillColor: (dot) => [...riskRgb(dot.checkpoint.risk), dot.selected ? 255 : 150],
+      getLineColor: [255, 255, 255, 255],
+      radiusUnits: "pixels",
+      lineWidthUnits: "pixels",
+      getLineWidth: 2,
+      stroked: true,
+      pickable: true,
+      autoHighlight: true,
+      highlightColor: [16, 24, 36, 90],
+      updateTriggers: { getRadius: selected, getFillColor: selected },
     }),
   ];
 }

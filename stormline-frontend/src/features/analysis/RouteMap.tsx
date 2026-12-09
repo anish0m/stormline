@@ -5,7 +5,8 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef, useState } from "react";
 import type { PlannedRoute } from "../../lib/api";
 import { routesBounds } from "../../lib/routeStyle";
-import { routeLayers, type RouteRun } from "./routeLayers";
+import { checkpointLines } from "../../lib/checkpointText";
+import { routeLayers, type CheckpointDot, type RouteRun } from "./routeLayers";
 import "./RouteMap.css";
 
 // Vite pre-bundles maplibre-gl without its worker file, so point MapLibre at it explicitly
@@ -54,9 +55,17 @@ export function RouteMap({ routes, selected, onSelect }: RouteMapProps) {
       interleaved: false,
       layers: [],
       onClick: (info) => {
-        const run = info.object as RouteRun | undefined;
-        if (run) onSelectRef.current(run.label);
+        // route runs and checkpoint dots both carry their route label
+        const picked = info.object as RouteRun | CheckpointDot | undefined;
+        if (picked) onSelectRef.current(picked.label);
       },
+      getTooltip: ({ object, layer }) =>
+        layer?.id === "checkpoints" && object
+          ? {
+              text: checkpointLines(object.label, (object as CheckpointDot).checkpoint).join("\n"),
+              className: "map-tooltip",
+            }
+          : null,
       getCursor: ({ isHovering }) => (isHovering ? "pointer" : "grab"),
     });
     map.addControl(deck);
