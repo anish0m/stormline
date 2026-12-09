@@ -91,6 +91,10 @@
   background: #fff0e4;
   color: #853c13;
 }
+/* the forecast disclaimer, after the map and routes */
+.page-notice {
+  margin-top: 20px;
+}
 
 /* ui-template route-analysis: map card beside the "Compare routes" aside */
 .workspace {
@@ -257,6 +261,34 @@
   padding: 0;
   list-style: none;
 }
+/* wide screens: the route column matches the map card's height and scrolls inside, without a
+   scrollbar; a fade at the bottom shows while more routes are below */
+@media (min-width: 901px) {
+  .workspace > .sheet {
+    contain: size; /* the map card alone sets the row height */
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  .workspace > .sheet .sheet-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .route-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .route-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .route-scroll[data-more="true"] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+  }
+}
 /* ui-template .route card */
 .route {
   padding: 16px;
@@ -330,18 +362,10 @@
   background: var(--white);
   border: 1px solid var(--line);
 }
-/* ui-template route-details-panel */
-.route-details {
-  position: relative;
-  margin-top: 16px;
-  padding: 20px;
-  border-top: 5px solid var(--teal-dark);
-  border-radius: 12px;
-  background: var(--white);
-  box-shadow: var(--shadow);
-}
+/* ui-template route-details-panel / checkpoint-details-panel, inside a Modal */
 .route-details .tag {
   display: inline-block;
+  margin: 4px 0 14px;
   padding: 3px 10px;
   border-radius: 20px;
   background: #e0f8f2;
@@ -349,37 +373,12 @@
   font-size: 12px;
   font-weight: 700;
 }
-.route-details h3 {
-  margin: 10px 0 14px;
-  padding-right: 38px;
-  font-size: 21px;
-}
-.route-details h3:focus {
-  outline: none;
-}
-.route-details h4 {
-  margin: 20px 0 6px;
-  font-size: 16px;
-  color: var(--navy);
-}
 .route-details p {
   margin: 0 0 10px;
   line-height: 1.65;
 }
 .route-details small {
   color: var(--muted);
-}
-.route-details .close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 9px;
-  background: #edf4f4;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
 }
 .metrics {
   display: grid;
@@ -507,7 +506,9 @@
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: 1fr;
-    padding-bottom: 80px; /* room for the docked sheet */
+  }
+  .page-notice {
+    margin-bottom: 80px; /* room for the docked sheet */
   }
   .mapcard {
     padding: 12px;
