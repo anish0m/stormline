@@ -1,3 +1,4 @@
+import { BottomSheet } from "../../components/BottomSheet";
 import type { TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
 
@@ -23,14 +24,16 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
         <h1>
           {draft.origin?.label} → {draft.destination?.label}
         </h1>
-        <p>{plan.explanation}</p>
-        <ul>
-          {plan.routes.map((route) => (
-            <li key={route.label}>
-              {route.label}: {route.distance_mi} mi
-            </li>
-          ))}
-        </ul>
+        <BottomSheet title="Compare routes">
+          <p>{plan.explanation}</p>
+          <ul>
+            {plan.routes.map((route) => (
+              <li key={route.label}>
+                {route.label}: {route.distance_mi} mi
+              </li>
+            ))}
+          </ul>
+        </BottomSheet>
       </main>
     </>
   );
