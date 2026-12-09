@@ -19,6 +19,7 @@ from providers.geocoding import (
     make_client,
     parse_suggestions,
     search,
+    with_state_comma,
 )
 
 DENVER = (-104.985798, 39.740959)
@@ -108,12 +109,29 @@ def test_search_sends_us_bounded_query_and_caches_by_normalised_text():
     request = pelias.seen[0]
     assert request.url.path == AUTOCOMPLETE_PATH
     params = request.url.params
-    assert params["text"] == "Denver CO"
+    assert params["text"] == "Denver, CO"
     assert params["boundary.country"] == "USA"
     assert params["size"] == str(MAX_RESULTS)
     assert (params["boundary.rect.min_lat"], params["boundary.rect.max_lon"]) == ("24.4", "-66.9")
-    assert cache.get(cache_key("DENVER co")) is not None
+    assert cache.get(cache_key("DENVER, co")) is not None
     assert cache_key("Denver CO").startswith("geo:") and " " not in cache_key("Denver CO")
+
+
+@pytest.mark.parametrize(
+    ("query", "text"),
+    [
+        ("Cheyenne WY", "Cheyenne, WY"),  # without the comma Pelias reads "WY" as "Way"
+        ("oklahoma city ok", "oklahoma city ok"),  # lowercase "ok" may be a word
+        ("Oklahoma City OK", "Oklahoma City, OK"),
+        ("Cheyenne, WY", "Cheyenne, WY"),
+        ("Lake in", "Lake in"),
+        ("Main St", "Main St"),
+        ("WY", "WY"),
+        ("  ", ""),
+    ],
+)
+def test_trailing_state_code_gets_a_comma(query: str, text: str) -> None:
+    assert with_state_comma(query) == text
 
 
 def test_search_retries_once_on_gateway_error_and_network_error():
@@ -129,10 +147,11 @@ def test_search_retries_once_on_gateway_error_and_network_error():
 
 @pytest.mark.parametrize("status", [401, 429, 500])
 def test_search_raises_with_provider_status(status: int) -> None:
-    pelias = Pelias(httpx.Response(status))
+    pelias = Pelias(httpx.Response(status), httpx.Response(status))
     with pelias.client() as client, pytest.raises(GeocodeError) as info:
         search(client, "Austin")
     assert info.value.status == status
+    assert len(pelias.seen) == (2 if status == 429 else 1)  # only a rate limit is retried
     assert cache.get(cache_key("Austin")) is None
 
 
@@ -212,7 +231,7 @@ def test_endpoint_accepts_120_characters(pelias):
     [(429, 503, "provider_busy"), (500, 502, "provider_error"), (401, 502, "provider_error")],
 )
 def test_endpoint_maps_provider_errors(pelias, status, expected, code):
-    pelias(httpx.Response(status))
+    pelias(httpx.Response(status), httpx.Response(status))
     response = get("Austin")
     assert response.status_code == expected
     assert response.json()["code"] == code

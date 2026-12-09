@@ -314,7 +314,7 @@ def test_structured_plan_log(providers, caplog):
         ),
         ([ors_reply(500, {"error": {"code": 2099, "message": "Unknown"}})], 502, "provider_error"),
         ([ors_reply(503, {}), ors_reply(503, {})], 502, "provider_error"),
-        ([ors_reply(429, {"error": "Rate limit exceeded"})], 503, "provider_busy"),
+        ([ors_reply(429, {"error": "Rate limit exceeded"})] * 2, 503, "provider_busy"),
     ],
 )
 def test_routing_errors(providers, ors, status, code):

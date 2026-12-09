@@ -27,3 +27,11 @@ def heatmap_jobs(monkeypatch: pytest.MonkeyPatch) -> QueuedJobs:
     jobs = QueuedJobs()
     monkeypatch.setattr("api.heatmap.EXECUTOR", jobs)
     return jobs
+
+
+@pytest.fixture(autouse=True)
+def backoff_waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Retries do not really wait in tests; each wait is recorded instead."""
+    waits: list[float] = []
+    monkeypatch.setattr("providers.http.sleep", waits.append)
+    return waits

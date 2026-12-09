@@ -16,13 +16,14 @@ from typing import Any
 import httpx
 from django.conf import settings
 
-from domain.alternatives import distinct_by_duration, offset_waypoints
+from domain.alternatives import distinct_by_duration, is_spur, offset_waypoints
 from domain.sampling import LonLat, Step, haversine_mi
 from providers.http import ProviderError, send_with_retry
 
 logger = logging.getLogger(__name__)
 
 DIRECTIONS_PATH = "/openrouteservice/v2/directions/driving-hgv/geojson"
+RETRY_OFFSET_SCALES = (2.0, 0.5)  # retries for missing synthetic routes: wider, then closer
 ALTERNATIVES_MAX_M = 100_000  # HeiGIT limit for the alternative_routes algorithm
 ALTERNATIVES = {"target_count": 3, "share_factor": 0.6, "weight_factor": 1.6}
 ERROR_ALTERNATIVES_TOO_LONG = 2004
@@ -149,12 +150,25 @@ def _real_routes(client: httpx.Client, start: LonLat, end: LonLat) -> list[Provi
 def _via_route(
     client: httpx.Client, start: LonLat, end: LonLat, waypoint: LonLat
 ) -> ProviderRoute | None:
-    """One synthetic route; a failure only costs this alternative, not the plan."""
+    """One synthetic route; a failure or an out-and-back detour only costs this alternative."""
     try:
-        return fetch_routes(client, start, end, via=[waypoint])[0]
+        route = fetch_routes(client, start, end, via=[waypoint])[0]
     except RoutingError as exc:
         logger.warning("synthetic route via %s failed: %s", waypoint, exc)
         return None
+    if is_spur(route.coords):
+        logger.info("synthetic route via %s doubles back on itself, dropped", waypoint)
+        return None
+    return route
+
+
+def _via_routes(
+    client: httpx.Client, start: LonLat, end: LonLat, waypoints: list[LonLat]
+) -> list[ProviderRoute]:
+    """The synthetic routes through each waypoint that worked, fetched in parallel."""
+    with ThreadPoolExecutor(max_workers=len(waypoints)) as pool:
+        routes = list(pool.map(lambda w: _via_route(client, start, end, w), waypoints))
+    return [route for route in routes if route is not None]
 
 
 def _distinct(candidates: list[tuple[ProviderRoute, bool]]) -> list[tuple[ProviderRoute, bool]]:
@@ -168,17 +182,21 @@ def _distinct(candidates: list[tuple[ProviderRoute, bool]]) -> list[tuple[Provid
 def plan_routes(client: httpx.Client, start: LonLat, end: LonLat) -> list[PlannedRoute]:
     """SR-RTE-1..5: up to 3 distinct routes, labelled A, B, C by ascending duration.
 
-    Missing routes are made up via the fastest route's midpoint offset left, then right;
-    both via calls run in parallel. Errors on the real route call propagate.
+    Missing routes are made up via the fastest route's midpoint offset left, then right.
+    Via routes that duplicate another route or double back on themselves are dropped;
+    while routes are missing, both sides are tried again at twice, then half, the offset.
+    Errors on the real route call propagate.
     """
     candidates = _distinct([(route, False) for route in _real_routes(client, start, end)])
-    missing = TARGET_ROUTES - len(candidates)
     main = candidates[0][0]
-    if missing > 0 and main.distance_m > 0:
-        waypoints = offset_waypoints(main.coords)[:missing]
-        with ThreadPoolExecutor(max_workers=len(waypoints)) as pool:
-            extra = pool.map(lambda w: _via_route(client, start, end, w), waypoints)
-            candidates = _distinct(candidates + [(r, True) for r in extra if r is not None])
+    if main.distance_m > 0:
+        first = list(offset_waypoints(main.coords))[: TARGET_ROUTES - len(candidates)]
+        retries = [list(offset_waypoints(main.coords, scale)) for scale in RETRY_OFFSET_SCALES]
+        for waypoints in (first, *retries):
+            if not waypoints or len(candidates) >= TARGET_ROUTES:
+                break
+            extra = _via_routes(client, start, end, waypoints)
+            candidates = _distinct(candidates + [(route, True) for route in extra])
     return [
         PlannedRoute(label, route, synthetic)
         for label, (route, synthetic) in zip(LABELS, candidates[:TARGET_ROUTES], strict=False)

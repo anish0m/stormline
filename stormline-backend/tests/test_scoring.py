@@ -197,7 +197,22 @@ def test_no_weather_anywhere_is_no_safe_route():
 def test_single_route():
     result = recommend([route("A", HOUR, (100, M))])
     assert (result.status, result.recommended, result.ranking) == (STATUS_OK, "A", ("A",))
-    assert result.explanation == "Route A: only route without No Travel conditions"
+    assert result.explanation == "Route A: only route found"  # nothing else was ruled out
+
+
+def test_only_route_with_weather():
+    result = recommend([route("A", HOUR, (100, None)), route("B", 2 * HOUR, (100, S))])
+    assert (result.recommended, result.ranking) == ("B", ("B", "A"))
+    assert result.explanation == "Route B: only route without missing weather"
+
+
+def test_only_route_names_every_reason_the_others_are_out():
+    routes = [route("A", HOUR, (5, NT), (95, L)), route("B", HOUR, (100, None))]
+    result = recommend([*routes, route("C", 3 * HOUR, (100, H))])
+    assert result.recommended == "C"
+    assert result.explanation == (
+        "Route C: only route without No Travel conditions or missing weather"
+    )
 
 
 def test_rejects_empty_and_duplicate_labels():

@@ -17,6 +17,8 @@ OFFSET_SHARE = 0.08
 SAMPLE_STEP_MI = 1.0  # SR-RTE-4: compare routes on points every 1 mi
 NEAR_MI = 0.5
 DUPLICATE_SHARE = 0.9
+SPUR_GAP_MI = 3.0  # a route passing the same spot again this much later has doubled back
+SPUR_SHARE = 0.05  # more than 5% of the route driven twice = an out-and-back detour
 _MI_PER_DEG = EARTH_RADIUS_MI * math.pi / 180
 
 Cell = tuple[int, int]
@@ -65,11 +67,12 @@ def destination(start: LonLat, heading: float, distance_mi: float) -> LonLat:
     return (math.degrees(lon2), math.degrees(lat2))
 
 
-def offset_waypoints(coords: Sequence[LonLat]) -> tuple[LonLat, LonLat]:
+def offset_waypoints(coords: Sequence[LonLat], scale: float = 1.0) -> tuple[LonLat, LonLat]:
     """SR-RTE-3: the route midpoint moved left and right, perpendicular to the route.
 
     The route direction at the midpoint is taken between the points at 40% and 60% of
-    the length, so small bends in the road do not swing the offset.
+    the length, so small bends in the road do not swing the offset. scale widens the
+    offset for a second try.
     """
     if len(coords) < 2:
         raise ValueError("need at least 2 vertices")
@@ -81,7 +84,7 @@ def offset_waypoints(coords: Sequence[LonLat]) -> tuple[LonLat, LonLat]:
     heading = bearing(
         point_at(coords, cum_mi, 0.4 * length_mi), point_at(coords, cum_mi, 0.6 * length_mi)
     )
-    offset_mi = max(MIN_OFFSET_MI, OFFSET_SHARE * length_mi)
+    offset_mi = scale * max(MIN_OFFSET_MI, OFFSET_SHARE * length_mi)
     left = destination(mid, heading - math.pi / 2, offset_mi)
     right = destination(mid, heading + math.pi / 2, offset_mi)
     return left, right
@@ -115,6 +118,33 @@ def is_duplicate(a: Sequence[LonLat], b: Sequence[LonLat]) -> bool:
     """SR-RTE-4 on resampled points: more than 90% of all points lie within 0.5 mi."""
     near = _near_count(a, b) + _near_count(b, a)
     return near / (len(a) + len(b)) > DUPLICATE_SHARE
+
+
+def backtrack_share(coords: Sequence[LonLat]) -> float:
+    """Share of the route (on 1 mi points) that it drives over again later.
+
+    A point counts when the route comes back within NEAR_MI of it at least SPUR_GAP_MI
+    further along, so neighbouring points and gentle bends do not count.
+    """
+    points = resample(coords)
+    gap = math.ceil(SPUR_GAP_MI / SAMPLE_STEP_MI)
+    grid: dict[Cell, list[int]] = defaultdict(list)
+    for i, point in enumerate(points):
+        grid[_cell(point)].append(i)
+    revisited = 0
+    for i, point in enumerate(points):
+        cx, cy = _cell(point)
+        later = (
+            j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for j in grid.get((cx + dx, cy + dy), ())
+        )
+        if any(j >= i + gap and haversine_mi(point, points[j]) <= NEAR_MI for j in later):
+            revisited += 1
+    return revisited / len(points)
+
+
+def is_spur(coords: Sequence[LonLat]) -> bool:
+    """An out-and-back detour: the route drives more than SPUR_SHARE of itself twice."""
+    return backtrack_share(coords) > SPUR_SHARE
 
 
 def distinct_by_duration(
