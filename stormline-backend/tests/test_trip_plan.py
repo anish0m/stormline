@@ -15,6 +15,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 from rest_framework.throttling import ScopedRateThrottle
 
+from api import heatmap
 from api import serializers as msg
 from api.exceptions import _first_message, exception_handler
 from providers.weather import HOURLY
@@ -192,8 +193,9 @@ def test_boundary_values_are_accepted(providers, changes):
 
 def test_plan_response_contract(providers):
     body = post(trip()).json()
-    assert set(body) == {"plan_id", "status", "recommended", "explanation", "routes"}
+    assert set(body) == {"plan_id", "status", "recommended", "explanation", "routes", "heatmap"}
     assert body["plan_id"].startswith("pl_")
+    assert body["heatmap"] == {"id": "hm_" + body["plan_id"][3:], "status": "pending"}
     assert body["status"] == "ok"
     assert [r["label"] for r in body["routes"]] == ["A", "B", "C"]
     assert sorted(r["rank"] for r in body["routes"]) == [1, 2, 3]
@@ -367,3 +369,15 @@ def test_first_message_handles_empty_details():
     assert _first_message({}) == ""
     assert _first_message([]) == ""
     assert _first_message(ValidationError({"a": [{"b": ["deep"]}]}).detail) == "deep"
+
+
+def test_plan_queues_its_heatmap_over_the_route_lines(providers, heatmap_jobs):
+    request = trip(load_lb=25_000)
+    body = post(request).json()
+    [(job, (heatmap_id, lines, departure_at, load_lb))] = heatmap_jobs.jobs
+    assert job is heatmap.run
+    assert heatmap_id == body["heatmap"]["id"]
+    assert lines == [route["geometry"]["coordinates"] for route in body["routes"]]
+    assert departure_at == datetime.fromisoformat(request["departure_at"])
+    assert load_lb == 25_000
+    assert heatmap.get(heatmap_id) == {"status": "pending"}  # polling never sees a 404

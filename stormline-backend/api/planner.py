@@ -18,6 +18,7 @@ from uuid import uuid4
 import httpx
 from django.core.cache import cache
 
+from api import heatmap
 from domain.geometry import simplify
 from domain.risk import Classification, classify
 from domain.sampling import Checkpoint, LonLat, cumulative_miles, sample_route, vertex_seconds
@@ -222,6 +223,7 @@ def plan_trip(
             route_json(planned, items, summary, result.ranking.index(planned.label) + 1, trip)
             for planned, items, summary in zip(routes, assessed, result.summaries, strict=True)
         ],
+        "heatmap": {"id": heatmap.heatmap_id(plan_id), "status": heatmap.PENDING},
     }
     cache.set(f"plan:{plan_id}", body)
     logger.info(
