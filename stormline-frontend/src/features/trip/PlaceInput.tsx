@@ -23,7 +23,7 @@ export function PlaceInput({ id, label, placeholder, value, onChange, error }: P
   const { results, loading, error: searchError } = useGeocode(query);
   const expanded = open && results.length > 0;
 
-  // a preset or reset changes the place from outside: show its label
+  // Edit trip or a reset changes the place from outside: show its label
   if (value?.label !== syncedLabel) {
     setSyncedLabel(value?.label);
     setText(value?.label ?? "");

@@ -4,7 +4,8 @@ import { afterEach, describe, it, vi } from "vitest";
 import App from "./App";
 import type { Checkpoint, TripPlan } from "./lib/api";
 import { expectAccessible } from "./test/axe";
-import { stubFetch } from "./test/api";
+import { stubApi } from "./test/api";
+import { fillTrip } from "./test/trip";
 
 const SUMMARY = {
   no_travel_mi: 0,
@@ -69,10 +70,10 @@ describe("accessibility (axe)", () => {
   });
 
   it("analysis page with the warning, panels and risk guide", async () => {
-    stubFetch([200, UNSAFE]);
+    stubApi([200, UNSAFE]);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await fillTrip(user);
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     await screen.findByRole("dialog", { name: "Unsafe travel conditions" });
     await expectAccessible();

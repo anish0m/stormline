@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import type { TripPlan } from "./lib/api";
 import { MSG_LOAD } from "./features/trip/tripForm";
-import { stubFetch } from "./test/api";
+import { apiCalls, stubApi } from "./test/api";
+import { fillTrip } from "./test/trip";
 
 const PLAN = {
   plan_id: "pl_1",
@@ -114,28 +115,27 @@ describe("App", () => {
   });
 
   it("shows field errors after the first submit and clears them as they are fixed", async () => {
-    const fetch = stubFetch();
+    const fetch = stubApi();
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await fillTrip(user);
     await user.clear(screen.getByLabelText("Load weight (lb)"));
     expect(screen.queryByRole("alert")).toBeNull(); // nothing before the first submit
 
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     expect(screen.getByRole("alert")).toHaveTextContent(MSG_LOAD);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(apiCalls(fetch)).toHaveLength(0); // no plan request
 
     await user.type(screen.getByLabelText("Load weight (lb)"), "1000");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("plans a preset trip, shows the analysis, and returns to the filled form", async () => {
-    const fetch = stubFetch([200, PLAN]);
+  it("plans a trip, shows the analysis, and returns to the filled form", async () => {
+    const fetch = stubApi([200, PLAN]);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await fillTrip(user);
     expect(screen.getByLabelText("Origin")).toHaveValue("Denver, CO, USA");
-    expect(screen.getByLabelText("Load weight (lb)")).toHaveValue(45000);
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
 
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
@@ -167,7 +167,7 @@ describe("App", () => {
     await user.click(within(guide).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(
-      JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string),
+      JSON.parse((apiCalls(fetch)[0] as unknown as [string, RequestInit])[1].body as string),
     ).toMatchObject({
       load_lb: 45000,
       interval_mi: 25,
@@ -188,10 +188,10 @@ describe("App", () => {
       rain: btoa("\x00\x00"),
       snow: btoa("\x00\x00"),
     };
-    const fetch = stubFetch([200, PLAN], [200, ready]);
+    const fetch = stubApi([200, PLAN], [200, ready]);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await fillTrip(user);
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     const map = await screen.findByRole("region", { name: "Route map" });
     await vi.waitFor(() => expect(map).toHaveAttribute("data-heatmap", "shown"));
@@ -212,14 +212,14 @@ describe("App", () => {
     await user.click(screen.getByRole("checkbox", { name: "Weather overlay" }));
     expect(map).toHaveAttribute("data-heatmap", "none"); // the layer is removed, not emptied
     expect(screen.getByRole("group", { name: "Overlay shows" })).toBeDisabled();
-    expect(fetch).toHaveBeenCalledTimes(2); // no request while switching
+    expect(apiCalls(fetch)).toHaveLength(2); // no request while switching
   });
 
   it("shows why the weather overlay is missing", async () => {
-    stubFetch([200, PLAN], [503, { code: "provider_busy", message: "Weather service is busy" }]);
+    stubApi([200, PLAN], [503, { code: "provider_busy", message: "Weather service is busy" }]);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await fillTrip(user);
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     expect(await screen.findByText("Weather service is busy")).toHaveAttribute("role", "status");
     expect(screen.getByRole("region", { name: "Route map" })).toHaveAttribute(
@@ -240,10 +240,10 @@ describe("App", () => {
           r.label === "A" ? [{ ...CHECKPOINT, risk: "NO_TRAVEL", reasons: ["wind 57.0 mph"] }] : [],
       })),
     };
-    stubFetch([200, unsafe]);
+    stubApi([200, unsafe]);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Denver → Cheyenne/ }));
+    await fillTrip(user);
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     const warning = await screen.findByRole("dialog", { name: "Unsafe travel conditions" });
     expect(warning).toHaveTextContent("Route A reaches No Travel at mile 25.0: wind 57.0 mph.");
@@ -252,10 +252,10 @@ describe("App", () => {
   });
 
   it("shows the server's message when planning fails", async () => {
-    stubFetch([422, { code: "no_route", message: "No truck route found between these locations" }]);
+    stubApi([422, { code: "no_route", message: "No truck route found between these locations" }]);
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole("button", { name: /Chicago → Detroit/ }));
+    await fillTrip(user);
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("No truck route found");
     expect(screen.getByRole("button", { name: "Generate routes →" })).toBeEnabled();
@@ -263,13 +263,14 @@ describe("App", () => {
 
   it("disables the button while planning", async () => {
     let finish: (r: Response) => void = () => {};
+    stubApi();
+    const user = userEvent.setup();
+    render(<App />);
+    await fillTrip(user);
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))),
     );
-    const user = userEvent.setup();
-    render(<App />);
-    await user.click(screen.getByRole("button", { name: /Chicago → Detroit/ }));
     await user.click(screen.getByRole("button", { name: "Generate routes →" }));
     expect(screen.getByRole("button", { name: "Planning routes…" })).toBeDisabled();
     finish(new Response(JSON.stringify({ code: "x", message: "boom" }), { status: 502 }));
