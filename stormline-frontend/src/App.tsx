@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { TripPlannerPage } from "./features/trip/TripPlannerPage";
 import type { TripDraft } from "./features/trip/tripForm";
 import type { TripPlan } from "./lib/api";
@@ -21,16 +22,16 @@ export default function App() {
     void loadAnalysis();
   }, []);
 
-  if (screen.page === "analysis")
+  if (screen.page === "analysis") {
+    const back = () => setScreen({ page: "planner", draft: screen.draft });
     return (
-      <Suspense fallback={<p className="app-loading">Loading map…</p>}>
-        <RouteAnalysisPage
-          plan={screen.plan}
-          draft={screen.draft}
-          onEditTrip={() => setScreen({ page: "planner", draft: screen.draft })}
-        />
-      </Suspense>
+      <ErrorBoundary onBack={back}>
+        <Suspense fallback={<p className="app-loading">Loading map…</p>}>
+          <RouteAnalysisPage plan={screen.plan} draft={screen.draft} onEditTrip={back} />
+        </Suspense>
+      </ErrorBoundary>
     );
+  }
   return (
     <TripPlannerPage
       initial={screen.draft}
