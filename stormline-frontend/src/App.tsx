@@ -1,8 +1,13 @@
-import { useState } from "react";
-import { RouteAnalysisPage } from "./features/analysis/RouteAnalysisPage";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { TripPlannerPage } from "./features/trip/TripPlannerPage";
 import type { TripDraft } from "./features/trip/tripForm";
 import type { TripPlan } from "./lib/api";
+
+// The analysis page carries MapLibre + deck.gl; split it out so the planner opens fast.
+const loadAnalysis = () => import("./features/analysis/RouteAnalysisPage");
+const RouteAnalysisPage = lazy(() =>
+  loadAnalysis().then((m) => ({ default: m.RouteAnalysisPage })),
+);
 
 type Screen =
   { page: "planner"; draft?: TripDraft } | { page: "analysis"; plan: TripPlan; draft: TripDraft };
@@ -11,13 +16,20 @@ type Screen =
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ page: "planner" });
 
+  // fetch the map code in the background once the planner is showing
+  useEffect(() => {
+    void loadAnalysis();
+  }, []);
+
   if (screen.page === "analysis")
     return (
-      <RouteAnalysisPage
-        plan={screen.plan}
-        draft={screen.draft}
-        onEditTrip={() => setScreen({ page: "planner", draft: screen.draft })}
-      />
+      <Suspense fallback={<p className="app-loading">Loading map…</p>}>
+        <RouteAnalysisPage
+          plan={screen.plan}
+          draft={screen.draft}
+          onEditTrip={() => setScreen({ page: "planner", draft: screen.draft })}
+        />
+      </Suspense>
     );
   return (
     <TripPlannerPage
