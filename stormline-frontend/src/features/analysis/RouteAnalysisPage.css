@@ -364,6 +364,38 @@
   padding-left: 20px;
   line-height: 1.65;
 }
+/* ui-template no-travel-warning-modal */
+.modal:has(.no-travel) .modal-body {
+  border-top: 5px solid var(--stop);
+}
+.no-travel .tag.danger {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #ffe4eb;
+  color: var(--stop);
+  font-size: 12px;
+  font-weight: 700;
+}
+.no-travel p {
+  line-height: 1.65;
+}
+.no-travel .notice.danger {
+  margin-bottom: 18px;
+  padding: 18px;
+  background: #fff0f2;
+  color: var(--stop);
+}
+.no-travel .review {
+  width: 100%;
+  padding: 11px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--teal);
+  color: var(--deep);
+  font-weight: 700;
+  cursor: pointer;
+}
 
 @media (max-width: 900px) {
   .workspace {

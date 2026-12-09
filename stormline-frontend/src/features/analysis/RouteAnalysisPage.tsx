@@ -5,6 +5,7 @@ import type { Checkpoint, RiskLevel, TripPlan } from "../../lib/api";
 import type { TripDraft } from "../trip/tripForm";
 import { byRank } from "../../lib/routeSummary";
 import { CheckpointDetails } from "./CheckpointDetails";
+import { NoTravelWarning } from "./NoTravelWarning";
 import { RouteCard } from "./RouteCard";
 import { RouteDetails } from "./RouteDetails";
 import { RiskGuide } from "./RiskGuide";
@@ -37,6 +38,7 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
   const [selected, setSelected] = useState(plan.recommended ?? plan.routes[0]?.label ?? null);
   const [panel, setPanel] = useState<Panel>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [warningOpen, setWarningOpen] = useState(plan.status === "no_safe_route");
   const panelRoute = panel?.kind === "route" && plan.routes.find((r) => r.label === panel.label);
 
   function showRoute(label: string) {
@@ -130,6 +132,13 @@ export function RouteAnalysisPage({ plan, draft, onEditTrip }: RouteAnalysisPage
       </main>
       <Modal open={guideOpen} title="Weather risk guide" onClose={() => setGuideOpen(false)}>
         <RiskGuide />
+      </Modal>
+      <Modal
+        open={warningOpen}
+        title="Unsafe travel conditions"
+        onClose={() => setWarningOpen(false)}
+      >
+        <NoTravelWarning plan={plan} onReview={() => setWarningOpen(false)} />
       </Modal>
     </>
   );
