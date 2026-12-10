@@ -1,0 +1,64 @@
+# Render Blueprint: the hosted API and web app (E5-2). Create it in Render: New → Blueprint → this repo.
+services:
+  # Frankfurt: next to both providers (ORS in Heidelberg, Open-Meteo in Europe); the oregon
+  # outbound IP is shared and had already used up Open-Meteo's free daily limit
+  - type: web
+    name: stormline-api-eu
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./stormline-backend/Dockerfile
+    dockerContext: ./stormline-backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths: ["stormline-backend/**"]
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: ORS_API_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: GEOCODER_USER_AGENT
+        value: stormline-assessment
+      - key: LOG_LEVEL
+        value: INFO
+
+  # the web app: a static build on Render's CDN, rebuilt only when the frontend changes
+  - type: web
+    name: stormline-web
+    runtime: static
+    rootDir: stormline-frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    buildFilter:
+      paths: ["stormline-frontend/**"]
+    envVars:
+      # the API's public URL ending in /api, e.g. https://stormline-api.onrender.com/api
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: NODE_VERSION
+        value: "24"
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # Vite puts a content hash in every asset name, so they never change
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      # one page app: unknown paths get index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
