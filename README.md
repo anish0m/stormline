@@ -119,7 +119,7 @@ stormline/
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Health check |
-| GET | `/api/geocode?q=…` | Place suggestions (US only) |
+| GET | `/api/geocode?q=…` | Place suggestions (contiguous US) |
 | POST | `/api/trips/plan` | Plan a trip: `origin`, `destination` (`label`, `lat`, `lon`), `departure_at` (ISO 8601), `load_lb`, `interval_mi` (10, 25 or 50) |
 | GET | `/api/heatmap/{id}` | Corridor heatmap for a plan (`pending` → `ready`) |
 
@@ -182,5 +182,5 @@ Secrets are set in the Render dashboard, never in git: `ORS_API_KEY`, `CORS_ALLO
 
 - **Open-Meteo's free limit is per IP address.** Render's free tier shares outbound IPs between customers, so on a busy day that IP can use up Open-Meteo's daily limit. The API then answers `503 provider_busy` ("Weather service busy") until the limit resets at 00:00 UTC. Local runs use your own IP and are not affected. A paid Open-Meteo key or a host with its own IP would remove this.
 - **Some trips have fewer than 3 routes.** When only one sensible road exists (e.g. Los Angeles → Las Vegas on I-15), the synthetic alternatives double back or duplicate the main route and are dropped.
-- **US only.** Place search is limited to the United States.
+- **Contiguous US only.** The brief uses US units throughout (miles, mph, pounds, inches per hour), so trips are scoped to the contiguous United States: place search and trip validation only accept points inside it. The routing and weather providers work worldwide, so widening it means removing that filter and adding unit conversion.
 - **Forecast window.** Departures can be at most 48 h ahead, the length of the forecast used.
